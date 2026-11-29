@@ -332,13 +332,24 @@ entry above — it is a prerequisite of that work, not a separate v6.0 item.)*
 
 ## Longer-term
 
-### Licences in the thesaurus
-Move licences out of `work:` into `the:`, with an entry for each licence type, so
-that every collection holds them and the link always resolves; the artist names one
-in `res/Policy.upd`. Touches the thesaurus, the policy and existing
-`schema:license` / `dct:license` values. `schemaSupplement.ttl` declares
-`schema:license` an `owl:DatatypeProperty` although its values are IRIs. To be
-designed before it is built.
+### Licences in the thesaurus ◐ MOSTLY DONE
+Licences moved out of `work:` into `the:`, with an entry for each licence type, so
+that every collection holds them and the link always resolves.
+
+Done (2026-11-29):
+- `vocab/licenses.ttl`: a `the:` concept per licence (e.g. `the:CC-4-0-by-nd`,
+  `the:CC-4-0-by`, `the:CC-4-0-by-nc`), in the bucket
+- `res/Policy.upd` (5.1.7): the default is `the:CC-4-0-by-nd`, CC BY-ND 4.0, the
+  same licence as before. An artist names another there
+- `schemaSupplement.ttl`: `schema:license` is an `owl:ObjectProperty` with range
+  `rdfs:Resource`, so pages show the licence's label
+
+Remaining:
+- 16 works state `schema:license work:CC-4-0` and one states
+  `dct:license work:CC-4-0` in their own files, so the policy does not replace
+  them. Move them to `the:CC-4-0-by-nd`, then retire the `work:CC-4-0` record in
+  `licenseWorks.ttl`
+- Commit `licenses.ttl` and the new `schemaSupplement.ttl` to `cwvaMetacontent`
 
 ### Grounding: show a concept's source phrase in context
 Concepts made by concept derivation carry grounding evidence: the phrase they came
