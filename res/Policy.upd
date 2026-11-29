@@ -30,9 +30,9 @@ where {
 # for each creative work
 # that does not otherwise have a license assigned
 prefix vad: <http://visualartsdna.org/model/>
-prefix work:	<http://visualartsdna.org/work/>
+prefix the:   <http://visualartsdna.org/thesaurus/>
 prefix schema: <https://schema.org/>
-insert { ?s schema:license work:CC-4-0 }
+insert { ?s schema:license the:CC-4-0-by-nd }
 where {
 	?s a vad:CreativeWork 
 	filter NOT EXISTS { ?s schema:license ?l }

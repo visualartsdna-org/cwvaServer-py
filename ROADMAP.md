@@ -17,8 +17,8 @@ Ideas and future directions. Not commitments — priorities will shift.
 
 ## v5.1 — RELEASED
 
-5.1.0 was the feature release, tagged `v5.1.0`; current is **5.1.6**. See
-"Maintenance releases" below for 5.1.1–5.1.6.
+5.1.0 was the feature release, tagged `v5.1.0`; current is **5.1.7**. See
+"Maintenance releases" below for 5.1.1–5.1.7.
 
 The feature cycle is documented in **[V5.1PLAN.md](V5.1PLAN.md)** — full design
 notes, decisions and verification for each item:
@@ -94,6 +94,7 @@ is still pending under v5.3 below.
 | 5.1.3 | Fixes 5.1.2; sync failures are logged. Bucket downloads are atomic, with timeouts |
 | 5.1.4 | GCP uptime checks excluded from metrics |
 | 5.1.5 | `tools/vmwatch.py`; sample data splits artist and artist profile |
+| 5.1.7 | Default licence is `the:CC-4-0-by-nd` (thesaurus) instead of `work:CC-4-0`; same licence, CC BY-ND 4.0 |
 | 5.1.6 | Sample works state `vad:CreativeWork`, so the sample gallery shows; artist menu built from the data; example port 8081; `.venv` instructions |
 
 **The 2026-11-21 incident:** production became unresponsive after ~47h, a stop

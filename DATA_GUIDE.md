@@ -288,7 +288,7 @@ an artist with an `rdfs:label`.
 ### Licence and Copyright
 
 At load, `res/Policy.upd` gives every `vad:CreativeWork` that does not state them a
-`schema:license` (`work:CC-4-0`) and a `schema:copyrightNotice`. This is the default
+`schema:license` (`the:CC-4-0-by-nd`, CC BY-ND 4.0) and a `schema:copyrightNotice`. This is the default
 for every collection, including yours. To choose otherwise, state them on the work,
 or change or remove those statements in `res/Policy.upd` and restart.
 
