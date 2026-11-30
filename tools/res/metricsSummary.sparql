@@ -1,0 +1,215 @@
+# counts of ip by date
+select ?dt (count(distinct ?ip) as ?scnt){
+?s  a st:Metric ;
+		st:date ?dt ;
+		st:ip	?ip .
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# hits by date
+select ?dt (sum(?cnt) as ?scnt){
+?s  a st:Metric ;
+		st:date ?dt ;
+		st:count ?cnt ;
+		st:ip	?ip .
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for known requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:count ?cnt .
+	FILTER NOT EXISTS { ?s2 st:unknown ?u  }
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# hits for known requests by date
+select ?dt (sum(?cnt) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:count ?cnt .
+	FILTER NOT EXISTS { ?s2 st:unknown ?u  }
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for unknown requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:count ?cnt .
+	FILTER EXISTS { ?s2 st:unknown ?u  }
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# hits for unknown requests by date
+select ?dt (sum(?cnt) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:count ?cnt .
+	FILTER EXISTS { ?s2 st:unknown ?u  }
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for index page requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(?u = "/")
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for about page requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(?u = "/about")
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for explore page requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(?u = "/otherStuff")
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for concepts page requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(?u = "/vocabTree")
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for modelviewer page requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(regex(?u,"/modelviewer"))
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# hits for modelviewer by date
+prefix st: <http://example.com/> 
+select ?dt (count(?u) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(regex(?u,"/modelviewer"))
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for work requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(regex(?u,"work"))
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# hits for work by date
+prefix st: <http://example.com/> 
+select ?dt (count(?u) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(regex(?u,"work"))
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# counts of ip for thesaurus requests by date
+select ?dt (count(distinct ?ip) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(regex(?u,"thesaurus"))
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# hits for thesaurus by date
+prefix st: <http://example.com/> 
+select ?dt (count(?u) as ?scnt){
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:link ?u ;
+		st:count ?cnt .
+	filter(regex(?u,"thesaurus"))
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+} group by ?dt order by ?dt
+
+# pct agent-class browser (not bots) by distinct IP
+select ?dt (xsd:integer(round(count(?ip)/?cdip*100)) as ?scnt){
+{
+	select ?dt2 (count(distinct ?ip) as ?cdip){
+		?s2 a st:Metric ;
+		st:date ?dt2 ;
+		st:ip ?ip .
+		filter (?dt2 >= "2026-02-04"^^xs:date)
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt2) -1) * 12 + month(?dt2)) < 4)
+	} group by ?dt2
+}
+	?s2 a st:Metric ;
+		st:ip ?ip ;
+		st:date ?dt ;
+		st:uaClass/st:link ?l;
+.
+	filter (?dt = ?dt2)
+	filter (?dt >= "2026-02-04"^^xs:date)
+	filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+	filter ( ?l in ("chrome","other-browser","safari-mobile","edge","firefox","chrome-mobile","safari"))
+	} group by ?dt ?cdip order by ?dt
+
+# pct agent-class browser (not bots) by hits
+select ?dt (xsd:integer(round(count(?u)/?cdip*100)) as ?scnt){
+{
+	select ?dt2 (count(?u) as ?cdip){
+		?s2 a st:Metric ;
+		st:date ?dt2 ;
+		#st:ip ?ip .
+		st:link ?u ;
+		filter (?dt2 >= "2026-02-04"^^xs:date)
+		filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt2) -1) * 12 + month(?dt2)) < 4)
+	} group by ?dt2
+}
+	?s2 a st:Metric ;
+		#st:ip ?ip ;
+		st:link ?u ;
+		st:date ?dt ;
+		st:uaClass/st:link ?l;
+.
+	filter (?dt = ?dt2)
+	filter (?dt >= "2026-02-04"^^xs:date)
+	filter(((year(now()) -1) * 12 + month(now())) - ((year(?dt) -1) * 12 + month(?dt)) < 4)
+	filter ( ?l in ("chrome","other-browser","safari-mobile","edge","firefox","chrome-mobile","safari"))
+	} group by ?dt ?cdip order by ?dt
