@@ -309,7 +309,7 @@ via `?format=` or `Accept` header: `ttl`, `rdf/xml`, `n-triples`, `n3`, `jsonld`
 |---|---|
 | `GET /status` | Health check — `{"status": "ok"}` |
 | `GET /status/os` | Token-validated OS health — system, processes, disk, logs, error count (JSON) |
-| `GET /metrics` | Pretty JSON dump of in-memory request metrics (no token required) |
+| `GET /metrics?token={t}` | Token-validated JSON dump of in-memory request metrics (keyed by visitor IP, so not public) |
 | `GET /metricTables` | Metrics dashboard HTML (served from GCS `stats/chart.html`) |
 | `GET /explore/graph-data` | Cytoscape node/edge JSON for Explore page |
 | `GET /md2html?doc={url}` | Fetch a Markdown URL and return it as HTML |
@@ -347,6 +347,7 @@ cwva-server/
 │   └── model_viewer.py        # 3D GLB viewer (/modelviewer)
 ├── tools/
 │   ├── cwva_cmd.py            # standalone admin CLI (refresh, cestfini, status)
+│   ├── metricsCompiler.py     # nightly metrics dashboard; production cron
 │   └── vmwatch.py             # cron health check with email alerts
 ├── util/
 │   ├── rson.py                # RSON config loader

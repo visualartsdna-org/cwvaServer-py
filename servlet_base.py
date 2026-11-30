@@ -76,11 +76,19 @@ async def status_os(request: Request):
 
 
 # ---------------------------------------------------------------------------
-# /metrics — raw JSON metrics (internal)
+# /metrics — raw JSON metrics, token-validated
 # ---------------------------------------------------------------------------
 
 @router.get("/metrics")
 async def get_metrics_endpoint(request: Request):
+    # Token-validated like /status/os: the metrics are keyed by visitor IP
+    # address, which is personal data. It was open, and robots.txt only asks
+    # crawlers not to look. Clients: tools/metricsCompiler.py (nightly) and the
+    # dashboard's Monitoring page, both of which send a token.
+    from util.token import validate as token_validate
+    if not token_validate(request.query_params.get("token", "")):
+        log_err(f"Invalid token for /metrics from {metrics.get_ip(request)}")
+        return Response("Unauthorized", status_code=401)
     import json as _json
     return Response(
         content=_json.dumps(metrics.get_all(), indent=2),
