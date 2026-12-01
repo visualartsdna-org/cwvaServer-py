@@ -1,0 +1,72 @@
+{
+  "note": "Identical in cwva-py and the dashboard. Change both or neither, with a ledger entry naming the old and new SHA-256. Copy the file byte for byte; never regenerate it.",
+  "cases": [
+    {
+      "name": "plain JSON",
+      "input": "{\"a\": 1}",
+      "expect": {
+        "a": 1
+      }
+    },
+    {
+      "name": "comment at line end",
+      "input": "{\"a\": 1} # note",
+      "expect": {
+        "a": 1
+      }
+    },
+    {
+      "name": "comment on its own line",
+      "input": "# heading\n{\"a\": 1}",
+      "expect": {
+        "a": 1
+      }
+    },
+    {
+      "name": "hash inside a string survives",
+      "input": "{\"phrase\": \"pa#ss\"}",
+      "expect": {
+        "phrase": "pa#ss"
+      }
+    },
+    {
+      "name": "URL fragment survives",
+      "input": "{\"url\": \"http://x.org/#frag\"} # c",
+      "expect": {
+        "url": "http://x.org/#frag"
+      }
+    },
+    {
+      "name": "escaped quote then hash in string",
+      "input": "{\"a\": \"q\\\"#\\\"\"}",
+      "expect": {
+        "a": "q\"#\""
+      }
+    },
+    {
+      "name": "escaped backslash ends string before comment",
+      "input": "{\"a\": \"\\\\\"} # c",
+      "expect": {
+        "a": "\\"
+      }
+    },
+    {
+      "name": "comment between members",
+      "input": "{\"a\": 1, # one\n \"b\": 2}",
+      "expect": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    {
+      "name": "comment-only file is invalid",
+      "input": "# nothing",
+      "error": true
+    },
+    {
+      "name": "unterminated string is invalid",
+      "input": "{\"a\": \"x}",
+      "error": true
+    }
+  ]
+}

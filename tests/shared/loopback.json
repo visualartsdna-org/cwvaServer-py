@@ -1,0 +1,41 @@
+{
+  "note": "Identical in cwva-py and the dashboard. Change both or neither, with a ledger entry naming the old and new SHA-256. Copy the file byte for byte; never regenerate it. A literal loopback address only; names, \"localhost\" included, never count. Absent bindHost means 0.0.0.0.",
+  "cases": [
+    {
+      "bindHost": "127.0.0.1",
+      "loopback": true
+    },
+    {
+      "bindHost": "127.8.9.10",
+      "loopback": true
+    },
+    {
+      "bindHost": "::1",
+      "loopback": true
+    },
+    {
+      "bindHost": "localhost",
+      "loopback": false
+    },
+    {
+      "bindHost": "0.0.0.0",
+      "loopback": false
+    },
+    {
+      "bindHost": "",
+      "loopback": false
+    },
+    {
+      "bindHost": null,
+      "loopback": false
+    },
+    {
+      "bindHost": "::",
+      "loopback": false
+    },
+    {
+      "bindHost": "192.168.1.71",
+      "loopback": false
+    }
+  ]
+}

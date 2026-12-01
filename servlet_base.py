@@ -50,9 +50,8 @@ async def status():
 
 @router.get("/status/os")
 async def status_os(request: Request):
-    from util.token import validate as token_validate
-    token = request.query_params.get("token", "")
-    if not token_validate(token):
+    from util.token import validate as token_validate, from_request
+    if not token_validate(from_request(request)):
         log_err(f"Invalid token for /status/os from {metrics.get_ip(request)}")
         return Response("Unauthorized", status_code=401)
 
@@ -85,8 +84,8 @@ async def get_metrics_endpoint(request: Request):
     # address, which is personal data. It was open, and robots.txt only asks
     # crawlers not to look. Clients: tools/metricsCompiler.py (nightly) and the
     # dashboard's Monitoring page, both of which send a token.
-    from util.token import validate as token_validate
-    if not token_validate(request.query_params.get("token", "")):
+    from util.token import validate as token_validate, from_request
+    if not token_validate(from_request(request)):
         log_err(f"Invalid token for /metrics from {metrics.get_ip(request)}")
         return Response("Unauthorized", status_code=401)
     import json as _json
@@ -785,20 +784,42 @@ async def cestfini_direct():
 # Private implementations (called by /cmd after token validation)
 # ---------------------------------------------------------------------------
 
+# One refresh at a time. Two dashboards (QA and production) refresh the same
+# servers, and a load clears and re-syncs the TTL folders, so two at once could
+# leave the store half-loaded (cross-review R2-01). A second request while one
+# runs gets 409 with the body agreed with the dashboard (L-0052); the running
+# refresh is unaffected. The check and the claim happen with no await between
+# them, so on the single event loop they cannot interleave.
+_refresh_lock = asyncio.Lock()
+_refresh_since: str = ""
+
+
 async def _do_refresh() -> Response:
+    global _refresh_since
+    from datetime import datetime, timezone
     from rdf.db_mgr import DBMgr
     from util import gcp
-    srv = Server.get_instance()
-    log_out("Refresh requested — reloading data stores...")
-    srv.dbm = await asyncio.to_thread(DBMgr, srv.cfg)
-    srv.dbm.print_stats()
-    await asyncio.to_thread(
-        gcp.evict_stale_images, srv.cfg["images"], srv.cfg["thumbnails"], "images"
-    )
-    await asyncio.to_thread(
-        gcp.evict_stale_images, srv.cfg["documents"], None, "documents"
-    )
-    return JSONResponse({"status": "ok"})
+    if _refresh_lock.locked():
+        log_out(f"Refresh refused: one is already running since {_refresh_since}")
+        return JSONResponse({"status": "busy", "detail": "refresh in progress",
+                             "since": _refresh_since}, status_code=409)
+    async with _refresh_lock:
+        _refresh_since = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        srv = Server.get_instance()
+        log_out("Refresh requested — reloading data stores...")
+        srv.dbm = await asyncio.to_thread(DBMgr, srv.cfg)
+        srv.dbm.print_stats()
+        # Bucket eviction only with a bucket, as at startup (main.py). Without
+        # this guard a deployment with no bucket and any local image answered
+        # every refresh with a 500 after reloading successfully.
+        if srv.cfg.get("cloud") and os.environ.get("GCP_BUCKET"):
+            await asyncio.to_thread(
+                gcp.evict_stale_images, srv.cfg["images"], srv.cfg["thumbnails"], "images"
+            )
+            await asyncio.to_thread(
+                gcp.evict_stale_images, srv.cfg["documents"], None, "documents"
+            )
+        return JSONResponse({"status": "ok"})
 
 
 async def _do_cestfini() -> Response:
@@ -831,11 +852,10 @@ async def _do_cestfini() -> Response:
 
 @router.get("/cmd")
 async def cmd(request: Request):
-    from util.token import validate as token_validate
-    token = request.query_params.get("token", "")
+    from util.token import validate as token_validate, from_request
     command = request.query_params.get("cmd", "")
 
-    if not token_validate(token):
+    if not token_validate(from_request(request)):
         log_err(f"Invalid or missing token for /cmd?cmd={command} from {metrics.get_ip(request)}")
         return Response("Unauthorized", status_code=401)
 

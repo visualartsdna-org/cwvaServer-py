@@ -214,6 +214,9 @@ def _do_3d(src: str, skybox: str = "") -> str:
 # Single-value renderer
 # ---------------------------------------------------------------------------
 
+_LABEL_PREDS = frozenset({str(RDFS.label), str(SKOS.prefLabel), str(SKOS.altLabel)})
+
+
 def _render_one(pred: URIRef, val, qs: QuerySupport, ns_map: dict, host: str,
                 subject=None, object_props: frozenset = frozenset(),
                 obj_labels: dict = None) -> str:
@@ -230,7 +233,12 @@ def _render_one(pred: URIRef, val, qs: QuerySupport, ns_map: dict, host: str,
         return ""  # blank nodes handled at predicate level
 
     if isinstance(val, Literal):
-        # RDF literals come from controlled TTL files — pass HTML entities through unescaped
+        # Labels are escaped: they now come from other people's collections,
+        # Load TTL and AI-assisted steps, so a label holding markup must not run
+        # on the page (C2-11). Other literals still pass through unescaped, on
+        # purpose: Policy.upd's copyright notice relies on "&copy;".
+        if pred_s in _LABEL_PREDS:
+            return html_mod.escape(str(val)).replace("\n", "<br/>")
         return str(val).replace("\n", "<br/>")
 
     # val is URIRef from here down

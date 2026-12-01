@@ -47,10 +47,30 @@ def parse_args():
 # RSON loader (inline — strips # comments, parses as JSON)
 # ---------------------------------------------------------------------------
 
+def _strip_comments(text: str) -> str:
+    """Remove `#` comments outside strings; same rule as util/rson.py (5.1.9)."""
+    out = []
+    for line in text.splitlines():
+        in_str = esc = False
+        for i, ch in enumerate(line):
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+            elif ch == '"':
+                in_str = True
+            elif ch == "#":
+                line = line[:i].rstrip()
+                break
+        out.append(line)
+    return "\n".join(out)
+
+
 def rson_load(path: str) -> dict:
-    text = Path(path).read_text(encoding="utf-8")
-    cleaned = re.sub(r'(?m)#[^\n]*$', '', text)
-    return json.loads(cleaned)
+    return json.loads(_strip_comments(Path(path).read_text(encoding="utf-8")))
 
 
 # ---------------------------------------------------------------------------

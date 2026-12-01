@@ -84,6 +84,8 @@ def gcp_cp_dir_recurse(src: str, path_map: dict, clobber: bool = True, multithre
     blobs = list(bucket.list_blobs(prefix=src))
     prefix = src.rstrip("/") + "/"
 
+    skipped: dict = {}
+
     def _dest(blob) -> Path | None:
         if not blob.name.startswith(prefix):
             return None
@@ -93,7 +95,10 @@ def gcp_cp_dir_recurse(src: str, path_map: dict, clobber: bool = True, multithre
             return None  # top-level or directory marker
         segment, filename = parts
         if segment not in path_map:
-            log_out(f"[sync] skipping unknown segment: {blob.name}")
+            # Counted, reported once per segment below: the bucket holds
+            # provenance (the dashboard's alone, RS-7) and an archive, which
+            # cwva-py never serves, and a line per file buried the log (R2-09).
+            skipped[segment] = skipped.get(segment, 0) + 1
             return None
         return Path(path_map[segment]) / filename
 
@@ -118,6 +123,8 @@ def gcp_cp_dir_recurse(src: str, path_map: dict, clobber: bool = True, multithre
         dest = _dest(blob)
         if dest and _should_download(dest):
             jobs.append((blob, dest))
+    for segment, n in sorted(skipped.items()):
+        log_out(f"[sync] skipped {n} file(s) in {prefix}{segment}/ (not served by cwva-py)")
 
     if multithreaded:
         with ThreadPoolExecutor() as executor:

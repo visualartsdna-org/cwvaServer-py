@@ -164,6 +164,8 @@ fully annotated template. Key fields:
 | `welcomeText` | string | Gallery home page welcome paragraph (falls back to the VisualArtsDNA default) |
 | `contactEmail` | string | Footer email address (default: `visualartsdna@gmail.com`) |
 | `copyrightName` | string | Name in the footer copyright line (default: `visualartsdna.org`) |
+| `bindHost` | string | Address to listen on (default `0.0.0.0`, every interface). The dashboard's cwva-py view sets `127.0.0.1` |
+| `provenance` | string | Optional provenance folder. Loaded **only** when `bindHost` is a loopback address (`127.0.0.1`, `::1`; not the name `localhost`), so provenance is never published; used by the dashboard's cwva-py view |
 
 ### ~/.secrets.rson
 
@@ -181,7 +183,12 @@ or send admin commands:
 
 Never committed to git — lives only on the server and on any
 machine running `cwva_cmd.py`. Choose any phrase; it must match
-on both ends.
+on both ends. A `#` inside the phrase is fine from 5.1.9.
+
+Clients send the token in the `X-CWVA-Token` request header, which keeps it out of
+the access log. `?token=` in the URL is still accepted in 5.1.9, and will be
+dropped once the clients have moved to the header. When the header is present it
+decides alone.
 
 ---
 
@@ -316,7 +323,7 @@ via `?format=` or `Accept` header: `ttl`, `rdf/xml`, `n-triples`, `n3`, `jsonld`
 | `POST /agent/query` | Proxy to `agentUrl`; rate-limited 10 req/10 min/IP |
 | `GET /refresh` | 403 — use `/cmd?token=…&cmd=refresh` |
 | `GET /cestfini` | 403 — use `/cmd?token=…&cmd=cestfini` |
-| `GET /cmd?token={t}&cmd={c}` | Token-validated commands: `refresh` (reload data), `cestfini` (push metrics + shutdown) |
+| `GET /cmd?token={t}&cmd={c}` | Token-validated commands: `refresh` (reload data; 409 `{"status": "busy", …}` if one is already running), `cestfini` (push metrics + shutdown) |
 
 ---
 

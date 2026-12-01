@@ -13,12 +13,18 @@ from util.logging import log_out, log_err
 
 
 def _fetch_if_empty(url: str, local_dir: str, filename: str):
-    """Download url as Turtle into local_dir/filename if that file does not exist."""
+    """Download url as Turtle into local_dir/filename if the folder holds no .ttl.
+
+    Until 5.1.9 this checked only for its own file name, on every start and
+    refresh, so once the reference file had been split, renamed or replaced the
+    old one was downloaded again beside the new files (cross-review R1-02). The
+    dashboard fetches by the same rule: only into an empty folder.
+    """
     path = Path(local_dir)
     path.mkdir(parents=True, exist_ok=True)
     dest = path / filename
-    if dest.exists():
-        log_out(f"[reference] {dest} already exists — skipping")
+    if any(path.glob("*.ttl")):
+        log_out(f"[reference] {local_dir} already holds TTL files — skipping")
         return
     log_out(f"[reference] fetching {url} → {local_dir}/{filename}")
     try:

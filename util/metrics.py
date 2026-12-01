@@ -132,7 +132,7 @@ METRICS_EXCLUDE = {"/images", "/thumbnails", "/favicon", "/media"}
 # regions x every 5 min that is ~860 requests/day per check, which would
 # otherwise dominate the per-day counts.  "cwva-vmwatch" is tools/vmwatch.py.
 METRICS_EXCLUDE_UA = ("googlestackdrivermonitoring-uptimechecks", "cwva-vmwatch",
-                      "cwva-metrics-compiler")
+                      "cwva-metrics-compiler", "cwva-dashboard")
 
 
 def should_record(path: str, request=None) -> bool:

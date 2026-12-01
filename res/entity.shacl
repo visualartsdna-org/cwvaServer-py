@@ -28,7 +28,12 @@ vad:WorkShape2
 		sh:path rdfs:label ;
 		sh:maxCount 1 ;
 		sh:minCount 1 ;
-		sh:pattern "^[A-Za-z0-9 ]+" ;
+		# The shared label rule (tests/shared/label.json; Rick, REC_REV.md RS-22):
+		# 1-100 code points, no leading or trailing whitespace, no "<", no control
+		# characters, otherwise any Unicode. Python re syntax, as pyshacl runs it.
+		sh:pattern "^[^\\s<\\x00-\\x1f\\x7f-\\x9f](?:[^<\\x00-\\x1f\\x7f-\\x9f]*[^\\s<\\x00-\\x1f\\x7f-\\x9f])?$" ;
+		sh:minLength 1 ;
+		sh:maxLength 100 ;
 		sh:datatype xsd:string ;
 #		sh:nodeKind sh:IRI ;
 	] ;

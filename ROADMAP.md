@@ -17,8 +17,8 @@ Ideas and future directions. Not commitments — priorities will shift.
 
 ## v5.1 — RELEASED
 
-5.1.0 was the feature release, tagged `v5.1.0`; current is **5.1.8**. See
-"Maintenance releases" below for 5.1.1–5.1.8.
+5.1.0 was the feature release, tagged `v5.1.0`; current is **5.1.9**. See
+"Maintenance releases" below for 5.1.1–5.1.9.
 
 The feature cycle is documented in **[V5.1PLAN.md](V5.1PLAN.md)** — full design
 notes, decisions and verification for each item:
@@ -94,6 +94,7 @@ is still pending under v5.3 below.
 | 5.1.3 | Fixes 5.1.2; sync failures are logged. Bucket downloads are atomic, with timeouts |
 | 5.1.4 | GCP uptime checks excluded from metrics |
 | 5.1.5 | `tools/vmwatch.py`; sample data splits artist and artist profile |
+| 5.1.9 | From the cwva-py/dashboard reconciliation (collab/RECONCILIATION.md): refresh lock and 409; `bindHost`; token in the `X-CWVA-Token` header; provenance only on loopback; label rule (100 characters) and escaped labels; RSON `#` in strings; reference fetch only into empty folders; refresh without a bucket no longer 500s; shared test tables (`tests/`); dashboard calls not counted as visitors |
 | 5.1.8 | `/metrics` requires a token (it published visitor IPs; R1-01). `tools/metricsCompiler.py` joins the repo and sends one |
 | 5.1.7 | Default licence is `the:CC-4-0-by-nd` (thesaurus) instead of `work:CC-4-0`; same licence, CC BY-ND 4.0 |
 | 5.1.6 | Sample works state `vad:CreativeWork`, so the sample gallery shows; artist menu built from the data; example port 8081; `.venv` instructions |
@@ -350,7 +351,10 @@ yet in `cwvaMetacontent`, which is behind the bucket.
 
 ### Grounding: show a concept's source phrase in context
 Concepts made by concept derivation carry grounding evidence: the phrase they came
-from and the entity whose document holds it. For example:
+from and the entity whose document holds it. The node comes in two shapes, both
+written by the CWVA dashboard (`dts/grounding.py`): on a **concept**, from
+derivation (`the:phrase`, `the:srcEntity`, `the:match`, below), and on an
+**entity**, from tagging (`the:phrase`, `the:concept`). For example:
 
 ```turtle
 the:BrokenColor a skos:Concept ;
@@ -373,6 +377,10 @@ Edition user looking at `the:BrokenColor` may need a source entity hosted on
 `visualartsdna.org`, or conceivably elsewhere, which their own collection does not
 hold. This meets v5.2's split between the commons and a collection's own addresses.
 Details to be worked out at design time.
+
+Locating the phrase should follow the dashboard's rule, not a new one: its
+`dts/documents.py` (`verify_phrase`, `context_around`) is the reference, including
+how a NOT FOUND grounding is labelled.
 
 ### Integration with the concept derivation/tagging agent
 

@@ -74,6 +74,13 @@
   # Should match the domain embedded in your ontology and instance data.
   "domain": "http://visualartsdna.org",
 
+  # Address to listen on. Absent means every interface (0.0.0.0).
+  # "bindHost": "127.0.0.1",
+
+  # Optional provenance folder, loaded ONLY when bindHost is a loopback address
+  # (127.0.0.1 or ::1), so provenance is never published. For the dashboard's view.
+  # "provenance": "/home/user/cwva-py/content/provenance",
+
   # Log every request path to stdout. Useful during development.
   "verbose": true,
 
