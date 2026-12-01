@@ -29,3 +29,6 @@ __pycache__/
 # sample data
 sample-data/content/
 refreshProd.s
+
+# Metrics snapshot cache (keyed by visitor IP); on production it sits in the repo root
+/metrics/
