@@ -27,9 +27,10 @@ SIBLING = ROOT.parent / "dashboard" / "tests" / "shared"
 sys.path.insert(0, str(ROOT))
 
 from util import rson, token  # noqa: E402
-from util.net import is_loopback  # noqa: E402
+from util.net import allowed_host, is_loopback  # noqa: E402
 
 PINS = {
+    "host.json": "3dcbfa423379c22a2b9e51b0a34c3fa68a8a4f80d44555f378ef5d9e3ae792a9",
     "label.json": "339b73ccad5798817a546dcdb076d2ea3cbc4ecfaa1f0fc7df04cf0e0e608c56",
     "loopback.json": "37a762a97817a5b14ee220af990fd37949ada216ff715f403a6e482f625b518d",
     "rson.json": "b8948f6f7a85846702a34e69967763ec02dd7a2614ce8d4d3ae1be70d26a5ef4",
@@ -145,6 +146,13 @@ class Label(unittest.TestCase):
                     self.assertEqual(str(g.value(p, SH.pattern)), table["pattern"])
                     self.assertEqual(int(g.value(p, SH.minLength)), 1)
                     self.assertEqual(int(g.value(p, SH.maxLength)), table["max_length"])
+
+
+class Host(unittest.TestCase):
+    def test_cases(self):
+        for case in _table("host.json")["cases"]:
+            with self.subTest(host=case["host"]):
+                self.assertEqual(allowed_host(case["host"], case["port"]), case["allowed"])
 
 
 class Loopback(unittest.TestCase):

@@ -164,7 +164,7 @@ fully annotated template. Key fields:
 | `welcomeText` | string | Gallery home page welcome paragraph (falls back to the VisualArtsDNA default) |
 | `contactEmail` | string | Footer email address (default: `visualartsdna@gmail.com`) |
 | `copyrightName` | string | Name in the footer copyright line (default: `visualartsdna.org`) |
-| `bindHost` | string | Address to listen on (default `0.0.0.0`, every interface). The dashboard's cwva-py view sets `127.0.0.1` |
+| `bindHost` | string | Address to listen on (default `0.0.0.0`, every interface). The dashboard's cwva-py view sets `127.0.0.1`. When it is a loopback address, the server also answers only to a `Host` of `localhost`, `127.0.0.1` or `[::1]` with its port (421 otherwise), against DNS rebinding |
 | `provenance` | string | Optional provenance folder. Loaded **only** when `bindHost` is a loopback address (`127.0.0.1`, `::1`; not the name `localhost`), so provenance is never published; used by the dashboard's cwva-py view |
 
 ### ~/.secrets.rson
