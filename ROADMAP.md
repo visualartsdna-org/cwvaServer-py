@@ -94,7 +94,7 @@ is still pending under v5.3 below.
 | 5.1.3 | Fixes 5.1.2; sync failures are logged. Bucket downloads are atomic, with timeouts |
 | 5.1.4 | GCP uptime checks excluded from metrics |
 | 5.1.5 | `tools/vmwatch.py`; sample data splits artist and artist profile |
-| 5.1.9 | From the cwva-py/dashboard reconciliation (collab/RECONCILIATION.md): refresh lock and 409; `bindHost`; token in the `X-CWVA-Token` header; provenance only on loopback; label rule (100 characters) and escaped labels; RSON `#` in strings; reference fetch only into empty folders; refresh without a bucket no longer 500s; shared test tables (`tests/`); dashboard calls not counted as visitors |
+| 5.1.9 | From the cwva-py/dashboard reconciliation (collab/RECONCILIATION.md): refresh lock and 409; `bindHost`; token in the `X-CWVA-Token` header; provenance only on loopback; label rule (100 characters); all literals shown escaped; RSON `#` in strings; reference fetch only into empty folders; refresh without a bucket no longer 500s; shared test tables (`tests/`); dashboard calls not counted as visitors |
 | 5.1.8 | `/metrics` requires a token (it published visitor IPs; R1-01). `tools/metricsCompiler.py` joins the repo and sends one |
 | 5.1.7 | Default licence is `the:CC-4-0-by-nd` (thesaurus) instead of `work:CC-4-0`; same licence, CC BY-ND 4.0 |
 | 5.1.6 | Sample works state `vad:CreativeWork`, so the sample gallery shows; artist menu built from the data; example port 8081; `.venv` instructions |

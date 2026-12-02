@@ -320,7 +320,11 @@ shared with the CWVA dashboard: **1 to 100 characters, no space at the start or
 end, no `<`, no control characters (tabs, line breaks)**; anything else is allowed,
 including accented letters, quotes and other scripts. A label that breaks the rule
 is reported in the log, never refused at load. The dashboard checks the same rule
-when a label is entered. Labels are shown escaped on the site.
+when a label is entered.
+
+All text on the site is shown as text: markup written in a label, note or
+description is displayed, never run. HTML entities such as `&copy;` still show as
+the character (©).
 
 ---
 
