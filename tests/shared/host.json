@@ -1,0 +1,70 @@
+{
+  "note": "Identical in cwva-py and the dashboard. Change both or neither, with a ledger entry naming the old and new SHA-256. Copy the file byte for byte; never regenerate it. The Host header a server bound to loopback accepts (defence against DNS rebinding). Unlike loopback.json (bindHost), the name \"localhost\" IS allowed; the port is required; names compare case-insensitively.",
+  "cases": [
+    {
+      "host": "localhost:8091",
+      "port": 8091,
+      "allowed": true
+    },
+    {
+      "host": "127.0.0.1:8091",
+      "port": 8091,
+      "allowed": true
+    },
+    {
+      "host": "[::1]:8091",
+      "port": 8091,
+      "allowed": true
+    },
+    {
+      "host": "LOCALHOST:8091",
+      "port": 8091,
+      "allowed": true
+    },
+    {
+      "host": "localhost",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": "localhost:8092",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": "evil.example:8091",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": "rebind.attacker.test:8091",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": "127.0.0.2:8091",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": "::1:8091",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": "localhost.:8091",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": "",
+      "port": 8091,
+      "allowed": false
+    },
+    {
+      "host": null,
+      "port": 8091,
+      "allowed": false
+    }
+  ]
+}

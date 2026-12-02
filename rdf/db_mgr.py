@@ -59,6 +59,29 @@ def _clear_gcp_folders(cfg: dict):
 # TTL file loader
 # ---------------------------------------------------------------------------
 
+def _load_provenance(cfg: dict) -> Graph:
+    """Provenance records, only from a server bound to a loopback address.
+
+    Provenance names owners and storage places and belongs to the dashboard
+    (Rick, REC_REV.md RS-7 and RS-19). cwva-py loads a configured `provenance`
+    folder only when `bindHost` is a literal loopback address, as the
+    dashboard's cwva-py view sets it, so it can never be published by accident.
+    There is deliberately no setting that publishes it.
+    """
+    from util.net import is_loopback
+    folder = cfg.get("provenance")
+    if not folder:
+        return Graph()
+    if not is_loopback(cfg.get("bindHost")):
+        Server.log_out(
+            "provenance folder is set but bindHost is not a loopback address "
+            f"({cfg.get('bindHost') or '0.0.0.0'}): provenance NOT loaded")
+        return Graph()
+    g = load_files(folder)
+    Server.log_out(f"  provenance: {len(g)} triples (server bound to loopback)")
+    return g
+
+
 def load_files(directory: str) -> Graph:
     """Load all TTL files from directory (recursively) into a single Graph."""
     g = Graph()
@@ -207,15 +230,17 @@ class DBMgr:
         self.instances: Graph = None
         self.tags:      Graph = None
         self.vocab:     Graph = None
+        self.provenance: Graph = None  # empty unless allowed (see _load_provenance)
         self.schema:    Graph = None
-        self.data:      Graph = None   # instances + tags + vocab
+        self.data:      Graph = None   # instances + tags + vocab (+ provenance)
         self.rdfs:      Graph = None   # inferred store — primary query target
         self._load()
 
     def print_stats(self):
         Server.log_out(
             f"DBMgr stores — instances:{len(self.instances)} tags:{len(self.tags)} "
-            f"vocab:{len(self.vocab)} schema:{len(self.schema)} "
+            f"vocab:{len(self.vocab)} provenance:{len(self.provenance)} "
+            f"schema:{len(self.schema)} "
             f"data:{len(self.data)} rdfs:{len(self.rdfs)}"
         )
 
@@ -273,10 +298,13 @@ class DBMgr:
         srv.verbose_log(f"  schema: {len(self.schema)} triples")
 
         srv.verbose_log("Merging data stores...")
+        self.provenance = _load_provenance(cfg)
+
         self.data = Graph()
         self.data += self.instances
         self.data += self.tags
         self.data += self.vocab
+        self.data += self.provenance
         srv.verbose_log(f"  data store: {len(self.data)} triples")
 
         srv.verbose_log("Running RDFS inference (owlrl)...")
@@ -300,7 +328,7 @@ class DBMgr:
 
         # Bind canonical prefixes so any graph derived from these
         # stores serializes with vad:/work:/the:/... not ns1:/ns2:.
-        for store in (self.instances, self.tags, self.vocab,
+        for store in (self.instances, self.tags, self.vocab, self.provenance,
                       self.schema, self.data, self.rdfs):
             bind_standard_prefixes(store)
 

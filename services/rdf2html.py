@@ -230,8 +230,12 @@ def _render_one(pred: URIRef, val, qs: QuerySupport, ns_map: dict, host: str,
         return ""  # blank nodes handled at predicate level
 
     if isinstance(val, Literal):
-        # RDF literals come from controlled TTL files — pass HTML entities through unescaped
-        return str(val).replace("\n", "<br/>")
+        # Every literal is shown as text, never run as markup: data now comes
+        # from other collections, Load TTL and AI-written definitions and
+        # summaries (C2-11). Entities are decoded first, so "&copy;" in
+        # Policy.upd's copyright notice still shows as the character, and an
+        # encoded "&lt;script&gt;" decodes and is then escaped like any other.
+        return html_mod.escape(html_mod.unescape(str(val))).replace("\n", "<br/>")
 
     # val is URIRef from here down
     uri  = str(val)

@@ -1,0 +1,87 @@
+{
+  "note": "Identical in cwva-py and the dashboard. Change both or neither, with a ledger entry naming the old and new SHA-256. Copy the file byte for byte; never regenerate it. The pattern is Python re syntax (pyshacl runs it as such; \\xNN is not XPath regex) and is applied as a full match. Length counts code points: 1 to max_length.",
+  "pattern": "^[^\\s<\\x00-\\x1f\\x7f-\\x9f](?:[^<\\x00-\\x1f\\x7f-\\x9f]*[^\\s<\\x00-\\x1f\\x7f-\\x9f])?$",
+  "max_length": 100,
+  "cases": [
+    {
+      "label": "Sunset",
+      "valid": true,
+      "why": "plain"
+    },
+    {
+      "label": "Étude",
+      "valid": true,
+      "why": "accented first letter"
+    },
+    {
+      "label": "\"Quoted\" title",
+      "valid": true,
+      "why": "quote first"
+    },
+    {
+      "label": "a",
+      "valid": true,
+      "why": "one character"
+    },
+    {
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": true,
+      "why": "100 code points"
+    },
+    {
+      "label": "夕焼け",
+      "valid": true,
+      "why": "Japanese"
+    },
+    {
+      "label": "Middle Distance Shadow in Landscape",
+      "valid": true,
+      "why": "production label, corrected"
+    },
+    {
+      "label": "Middle Distance Shadow in Landscape ",
+      "valid": false,
+      "why": "trailing space"
+    },
+    {
+      "label": " Leading",
+      "valid": false,
+      "why": "leading space"
+    },
+    {
+      "label": "Trailing nbsp ",
+      "valid": false,
+      "why": "trailing no-break space (\\s is Unicode-aware)"
+    },
+    {
+      "label": "a<b",
+      "valid": false,
+      "why": "contains <"
+    },
+    {
+      "label": "tab\tinside",
+      "valid": false,
+      "why": "control character (tab)"
+    },
+    {
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "why": "101 code points"
+    },
+    {
+      "label": "",
+      "valid": false,
+      "why": "empty"
+    },
+    {
+      "label": "   ",
+      "valid": false,
+      "why": "spaces only"
+    },
+    {
+      "label": "line\nbreak",
+      "valid": false,
+      "why": "newline"
+    }
+  ]
+}

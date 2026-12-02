@@ -32,11 +32,11 @@ Sample data is provided to show your newly installed cwvaServer-py in action.
 ### Unzip
 
 Find the sample data at `cwvaServer-py/sample-data/cwvaContent-sample.zip`.
-Unzip it directly into `~/cwva-py/` — it expands into the `content/` subtree:
+Unpack it directly into `~/cwva-py/` — it expands into the `content/` subtree.
+Python's own unzip works everywhere, including a fresh WSL without `unzip`:
 
 ```bash
-cd ~/cwva-py
-unzip ~/cwva-py/main/sample-data/cwvaContent-sample.zip
+python3 -m zipfile -e ~/cwva-py/main/sample-data/cwvaContent-sample.zip ~/cwva-py
 ```
 
 This populates:
@@ -109,6 +109,21 @@ Stable external image sources suitable for markdown documents:
   for your own images.
 
 Avoid session-temporary URLs from AI tools — they expire quickly.
+
+---
+
+## Which install are you?
+
+How a change to the data reaches the site depends on how cwva-py is set up. The
+instructions below that add or change files refer to this table.
+
+| | Install | To add or change a file |
+|---|---|---|
+| A | cwva-py alone, data in a folder | Put the file in the folder, then restart or refresh cwva-py |
+| B | cwva-py alone, data in a bucket | Upload it to the bucket, then restart or refresh. A file put in the local folders is erased at the next start |
+| C | With the CWVA dashboard, data in a folder | Use a dashboard form (or Load TTL, if configured). By hand only with no drafts waiting; then press Refresh in the dashboard |
+| D | With the dashboard, data in a git repository | As C. A hand edit must be committed before Refresh: the dashboard treats an uncommitted edit as a change made elsewhere |
+| E | With the dashboard, data in a bucket | Through the dashboard only |
 
 ---
 
@@ -200,7 +215,8 @@ You can invent new properties for your data:
 3. **Use it** — just reference your new property and value in the TTL file.
    The browser page will display it automatically with the predicate URI as
    the label
-4. **Define it** — create a model TTL file in `metacontent/model/` with an
+4. **Define it** — create a model TTL file in `metacontent/model/` (see
+   [Which install are you?](#which-install-are-you) for how it reaches the site) with an
    `rdfs:label` for your property. This replaces the raw URI with a readable
    label in the browser page
 
@@ -287,10 +303,28 @@ an artist with an `rdfs:label`.
 
 ### Licence and Copyright
 
-At load, `res/Policy.upd` gives every `vad:CreativeWork` that does not state them a
-`schema:license` (`the:CC-4-0-by-nd`, CC BY-ND 4.0) and a `schema:copyrightNotice`. This is the default
-for every collection, including yours. To choose otherwise, state them on the work,
-or change or remove those statements in `res/Policy.upd` and restart.
+At load, `res/Policy.upd` gives every `vad:CreativeWork` that does not state one a
+`schema:license` (`the:CC-4-0-by-nd`, CC BY-ND 4.0). It also gives it a
+`schema:copyrightNotice`, but only when the work has a `schema:datePublished` and an
+artist with a label (`vad:hasArtistProfile` → `vad:artist` → `rdfs:label`), since
+the notice is built from the year and the artist's name. This is the default for
+every collection, including yours. To choose otherwise, state them on the work, or
+change or remove those statements in `res/Policy.upd` and restart.
+
+---
+
+### Labels
+
+A label (`rdfs:label`, `skos:prefLabel`) is checked at load against one rule,
+shared with the CWVA dashboard: **1 to 100 characters, no space at the start or
+end, no `<`, no control characters (tabs, line breaks)**; anything else is allowed,
+including accented letters, quotes and other scripts. A label that breaks the rule
+is reported in the log, never refused at load. The dashboard checks the same rule
+when a label is entered.
+
+All text on the site is shown as text: markup written in a label, note or
+description is displayed, never run. HTML entities such as `&copy;` still show as
+the character (©).
 
 ---
 

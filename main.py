@@ -19,7 +19,13 @@ def _ensure_dirs(cfg: dict):
     for key in ("data", "model", "vocab", "tags", "images", "thumbnails", "documents"):
         d = cfg.get(key, "")
         if d:
-            Path(d).mkdir(parents=True, exist_ok=True)
+            try:
+                Path(d).mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                # The dashboard's cwva-py view runs this read-only over its
+                # sandbox, where git keeps no empty folders: a missing folder
+                # cannot be created there, and is simply empty (R2-04).
+                Server.log_out(f"WARNING: cannot create {key} folder {d} ({e}); continuing without it")
 
 
 def main():
@@ -67,8 +73,14 @@ def main():
     app = build_app(srv)
 
     port = cfg.get("port", 80)
-    Server.log_out(f"Starting CWVA server on port {port}")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    # bindHost: the address to listen on; absent, null or "" means every
+    # interface, as before (R2-02, agreed with the dashboard in L-0052). The
+    # dashboard's cwva-py view writes "127.0.0.1" so undistributed drafts stay on
+    # this machine; it also wraps uvicorn.run as a second guard, so keep starting
+    # the server through uvicorn.run (CLAUDE.md).
+    bind = cfg.get("bindHost") or "0.0.0.0"
+    Server.log_out(f"Starting CWVA server on {bind}:{port}")
+    uvicorn.run(app, host=bind, port=port)
 
 
 if __name__ == "__main__":

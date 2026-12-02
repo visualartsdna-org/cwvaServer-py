@@ -65,6 +65,26 @@ _RDFLIB_FMT = {
 }
 
 
+class LoopbackHostGuard:
+    """ASGI middleware: refuse (421) any request whose Host is not this machine."""
+
+    def __init__(self, app: ASGIApp, port: int):
+        self.app, self.port = app, port
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] in ("http", "websocket"):
+            from util.net import allowed_host
+            host = dict(scope.get("headers") or []).get(b"host", b"").decode("latin-1")
+            if not allowed_host(host, self.port):
+                if scope["type"] == "http":
+                    await PlainTextResponse(
+                        "Misdirected request: this server answers only to "
+                        f"localhost:{self.port}, 127.0.0.1:{self.port} or [::1]:{self.port}",
+                        status_code=421)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
 def build_app(srv: Server) -> FastAPI:
     app = FastAPI(title="CWVA Server", docs_url=None, redoc_url=None, openapi_url=None)
     cfg = srv.cfg
@@ -93,6 +113,16 @@ def build_app(srv: Server) -> FastAPI:
     # ------------------------------------------------------------------
     from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=["127.0.0.1"])
+
+    # ------------------------------------------------------------------
+    # Loopback-bound servers (the dashboard's cwva-py view) answer only to a
+    # Host naming this machine: localhost, 127.0.0.1 or [::1] with the port.
+    # Defeats DNS rebinding. Public servers (bindHost not loopback) unaffected.
+    # Added last, so it is the outermost layer and also guards static mounts.
+    # ------------------------------------------------------------------
+    from util.net import is_loopback
+    if is_loopback(cfg.get("bindHost")):
+        app.add_middleware(LoopbackHostGuard, port=cfg.get("port", 80))
 
     # ------------------------------------------------------------------
     # Middleware — record metrics on every request (skip images/favicon)
