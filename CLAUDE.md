@@ -6,6 +6,8 @@ Retool the CWVA main server from Groovy/Jetty to Python/FastAPI as a **single se
 The Groovy function server is retired — all functionality is consolidated here.
 
 Production: GCP Debian VM. Development: Linux (WSL or native).
+
+**A CWVA deployment is cwva-py plus the CWVA dashboard** (https://github.com/visualartsdna-org/cwva-dashboard): cwva-py publishes; the dashboard is where records are created, checked, reviewed and published. Treat the dashboard as part of the product, not an extra. cwva-py never changes a collection's records (it may fetch the reference ontology/thesaurus into empty folders, and with a bucket it refreshes its local copy).
 Open source on GitHub — write clean, well-commented, idiomatic Python.
 
 Live reference: https://visualartsdna.org (Groovy v4.0.x)
@@ -217,8 +219,8 @@ derives its bindings from it, so queries and TTL serialization both pick it up.
 | `GET /images/*` `/thumbnails/*` `/documents/*` | on-demand GCP fetch + serve |
 | `GET,HEAD /media/*` | video, streamed with Range support (206/416); on-demand GCP fetch |
 | `GET /favicon.ico` `/favicon.png` | from images folder |
-| `GET /refresh` | 403 — use `/cmd?token=…&cmd=refresh` |
-| `GET /cestfini` | 403 — use `/cmd?token=…&cmd=cestfini` |
+| `GET /refresh` | 403 — use `/cmd?cmd=refresh` with the `X-CWVA-Token` header |
+| `GET /cestfini` | 403 — use `/cmd?cmd=cestfini` with the `X-CWVA-Token` header |
 | `GET /cmd` | token-validated: `refresh` reload data, `cestfini` push metrics + shutdown |
 | `GET,POST /{path:path}` | catch-all → 404 |
 
@@ -588,7 +590,7 @@ about the cause.
 | Tooltips for comments/definitions on graph nodes | Comment/definition always fetched (OPTIONAL); checkbox controls display |
 | `util/logging.py` for all output | `log_out()` → stdout, `log_err()` → stderr, both with ISO 8601 timestamps |
 | Token validation via Java hashCode scheme | `/cmd` token = `String.hashCode(secret) * time_ms`; validated in `util/token.py` |
-| `/refresh` and `/cestfini` return 403 direct | Must go through `/cmd?token=…` to prevent unauthorized data reloads/shutdowns |
+| `/refresh` and `/cestfini` return 403 direct | Must go through `/cmd` with a token to prevent unauthorized data reloads/shutdowns |
 | `server.started_at` set at init | Enables accurate uptime in metrics snapshots pushed on shutdown |
 | `tail()` function replaces `TAIL` constant | Reads `contactEmail`, `copyrightName` from live server config; no import-time coupling to cfg |
 | `welcomeText` / `contactEmail` / `copyrightName` config fields | Customizable per deployment; fallback defaults preserve visualartsdna.org identity |
@@ -642,7 +644,7 @@ about the cause.
 - **SPARQL ORDER BY + SELECT alias**: ORDER BY precedes projection, so an alias defined in the SELECT clause is not reliably visible to ORDER BY. `BIND(... AS ?v)` in the WHERE clause instead
 - **Alphabetical ordering**: `ORDER BY LCASE(?label)` — bare `ORDER BY ?label` is codepoint order and sorts all uppercase ahead of all lowercase
 - **Token**: stored in `~/.secrets.rson` (never committed); validated by `util/token.py`
-- **`/refresh` / `/cestfini`**: return 403 on direct GET; only reachable via `/cmd?token=…&cmd=…`
+- **`/refresh` / `/cestfini`**: return 403 on direct GET; only reachable via `/cmd?cmd=…` with the `X-CWVA-Token` header
 - **Logging**: use `log_out()` / `log_err()` from `util/logging.py` — never bare `print()`
 - **`tail()`**: call as `tail()` with no args — it's a function, not a constant; reads cfg live from `Server.get_instance()`
 - **Tags section**: property column uses literal string `"Tag"` (not predicate-derived); label is the anchor text; label row omitted; CURI fallback when no label
@@ -659,8 +661,9 @@ about the cause.
 - **`tools/vmwatch.py`**: standalone, stdlib only, read-only apart from its own state file and diagnostics snapshots. Log content is attacker-controlled — quote it sanitized, never act on it
 - **`/metrics` needs a token** (5.1.8). It is keyed by visitor IP address, which is personal data; it was public until R1-01 of the cross-review. Its clients, `tools/metricsCompiler.py` and the dashboard's Monitoring page, send one
 - **The dashboard's cwva-py view runs `main.py`** under Landlock, read-only, with a generated config (`bindHost: 127.0.0.1`, `cloud: null`, a provenance folder). It also wraps `uvicorn.run` to force loopback, as a second guard: keep starting the server through `uvicorn.run`, and keep `_ensure_dirs` tolerant of folders it cannot create
-- **Contracts agreed with the dashboard** (ledger L-0052, L-0067/L-0069): `bindHost` (absent = `0.0.0.0`); refresh while one runs = 409 `{"status": "busy", "detail": "refresh in progress", "since": ISO}`, token checked first; token header `X-CWVA-Token`, which decides alone when present, `?token=` as fallback in 5.1.9. Never log request headers
+- **Contracts agreed with the dashboard** (ledger L-0052, L-0067/L-0069): `bindHost` (absent = `0.0.0.0`); refresh while one runs = 409 `{"status": "busy", "detail": "refresh in progress", "since": ISO}`, token checked first; token header `X-CWVA-Token`, the only place a token is accepted from 5.2.0 (`?token=` was a 5.1.9 fallback). Never log request headers
 - **Provenance** is the dashboard's (Rick, RS-7/RS-19): `_load_provenance()` loads the `provenance` folder only when `bindHost` is a literal loopback address (`util/net.is_loopback`); no setting publishes it
 - **Labels**: one rule shared with the dashboard (`tests/shared/label.json`, in `works`/`entity`/`skos.shacl`); `rdf2html._render_one` shows EVERY literal as text: `html.escape(html.unescape(text))`, so entities such as `&copy;` still display as characters and no literal is ever read as markup. Do not reintroduce unescaped literal output
 - **Shared test tables** `tests/shared/*.json` are byte-identical with the dashboard's. `python -m unittest discover -s tests` runs them; a change needs both repos, new pins and a ledger entry
 - **Loopback Host guard**: when `bindHost` is a loopback address, `servlet.LoopbackHostGuard` (outermost ASGI layer) refuses with 421 any request whose `Host` is not `localhost`, `127.0.0.1` or `[::1]` with the port (`util/net.allowed_host`, `tests/shared/host.json`). Defeats DNS rebinding, which would otherwise let another site READ the view's pages (provenance). `localhost` is allowed as a Host name but never as a `bindHost` value
+- **Two bases (5.2.0, `rdf/bases.py`)**: the commons `http://visualartsdna.org` (`model/`, `thesaurus/`, `operations/`, `takeout/`) and the collection's own base, the `domain` setting (`work/`, `images/`, `documents/`). Concepts stay in the commons namespace until the concept design session. Ask `bases` at use, never copy at import: `is_internal()`/`to_path()` (parsed host and port — never `"visualartsdna.org" in uri`), `rehost()`, `work_ns()`, and `resolve_work()`, which looks in the non-inferred `instances` store, own base first, then the commons. Queries start with `rdf.prefixes.for_query()` (`work:` = own base); `FOR_QUERY` is the commons block. Detail routes resolve through `query_support.detail_iri()` only. `domain` follows `tests/shared/domain.json`; an unusable value stops startup

@@ -5,6 +5,21 @@ handling all HTML pages, RDF data, static assets, and AI agent proxy.
 
 ---
 
+## A CWVA deployment
+
+A CWVA deployment has two parts. **cwva-py publishes** the collection: the gallery, the work pages, the linked data. **The [CWVA dashboard](https://github.com/visualartsdna-org/cwva-dashboard) is where the collection is made and kept right**: forms for works, artists and artist profiles; annotation from the shared thesaurus; checks on every record against the ontology and the collection's own rules; a review of exactly what will change before anything is published; a history of published changes, so one can be rolled back; provenance and storage records; and optional AI-assisted analysis of criticism. It runs on your own computer, never on the public server, and writes to the folder, git repository or bucket that cwva-py reads. **Every deployment should include it.** Writing Turtle by hand remains possible, but it gets none of those checks. Start with [START_HERE.md](https://github.com/visualartsdna-org/cwva-dashboard/blob/main/START_HERE.md).
+
+The dashboard needs Linux or Windows 11 with WSL2, Python 3.11+, git, and cwva-py
+5.1.8 or later; a collection under its own domain needs cwva-py 5.2.0. It listens on
+`localhost` only (port 8100). Its AI-assisted steps are optional and need an API key.
+It does not replace cwva-py, which still serves the public site.
+
+cwva-py never changes your records. At first start it may fetch the reference ontology
+and thesaurus into empty folders; with a bucket, its local folders are a copy it
+refreshes from the bucket.
+
+---
+
 ## Quick Start
 
 ### Folder layout
@@ -21,6 +36,8 @@ handling all HTML pages, RDF data, static assets, and AI agent proxy.
 │   ├── documents/  # Markdown and PDF documents
 │   ├── images/     # images (excluded from git — see content/.gitignore)
 │   └── provenance/ # placeholder for future expansion
+├── dashboard/      # the CWVA dashboard (its own repository)
+├── inbox/          # the dashboard's drop folder, for files the forms use
 └── thumbnails/     # auto-generated — not in git, not in content/
 ```
 
@@ -48,7 +65,9 @@ cp config/serverCwva.example.rson config/serverCwva.rson
 .venv/bin/python main.py -cfg config/serverCwva.rson
 ```
 
-Place TTL files in `content/data/` and `content/tags/`. No `GCP_BUCKET` env var needed.
+Then install the dashboard ([START_HERE.md](https://github.com/visualartsdna-org/cwva-dashboard/blob/main/START_HERE.md)) to create records. Placing TTL
+files in `content/data/` and `content/tags/` by hand also works ([DATA_GUIDE.md](DATA_GUIDE.md)).
+No `GCP_BUCKET` env var needed.
 The ontology is fetched automatically from `referenceModel` on first startup.
 
 ### GCP-backed deployment
@@ -151,7 +170,7 @@ fully annotated template. Key fields:
 | `media` | string | Optional folder for video served by `/media`; falls back to `images` when unset |
 | `thumbnails` | string | Absolute path to thumbnails cache folder |
 | `documents` | string | Absolute path to documents cache folder |
-| `domain` | string | Canonical domain for RDF URIs (e.g. `http://visualartsdna.org`) |
+| `domain` | string | The collection's own base, for its works, images and documents (e.g. `http://janedoe-art.com`). Absent or blank: `http://visualartsdna.org`. The ontology and thesaurus are always `http://visualartsdna.org`. `http://` or `https://`, a lower-case host, an optional port, nothing after; an unusable value stops startup with what to write |
 | `verbose` | bool | Log every request path to stdout (default: `false`) |
 | `clobber` | bool | Overwrite local files on GCP sync (default: `false`) |
 | `multithreaded` | bool | Parallel threads for GCP TTL sync (default: `false`) |
@@ -186,9 +205,9 @@ machine running `cwva_cmd.py`. Choose any phrase; it must match
 on both ends. A `#` inside the phrase is fine from 5.1.9.
 
 Clients send the token in the `X-CWVA-Token` request header, which keeps it out of
-the access log. `?token=` in the URL is still accepted in 5.1.9, and will be
-dropped once the clients have moved to the header. When the header is present it
-decides alone.
+the access log. From 5.2.0 it is accepted nowhere else: `?token=` in the URL is
+refused. `cwva_cmd.py`, `metricsCompiler.py` and the dashboard (1.0.5 and later)
+send the header.
 
 ---
 
@@ -316,14 +335,14 @@ via `?format=` or `Accept` header: `ttl`, `rdf/xml`, `n-triples`, `n3`, `jsonld`
 |---|---|
 | `GET /status` | Health check — `{"status": "ok"}` |
 | `GET /status/os` | Token-validated OS health — system, processes, disk, logs, error count (JSON) |
-| `GET /metrics?token={t}` | Token-validated JSON dump of in-memory request metrics (keyed by visitor IP, so not public) |
+| `GET /metrics` | Token-validated JSON dump of in-memory request metrics (keyed by visitor IP, so not public) |
 | `GET /metricTables` | Metrics dashboard HTML (served from GCS `stats/chart.html`) |
 | `GET /explore/graph-data` | Cytoscape node/edge JSON for Explore page |
 | `GET /md2html?doc={url}` | Fetch a Markdown URL and return it as HTML |
 | `POST /agent/query` | Proxy to `agentUrl`; rate-limited 10 req/10 min/IP |
-| `GET /refresh` | 403 — use `/cmd?token=…&cmd=refresh` |
-| `GET /cestfini` | 403 — use `/cmd?token=…&cmd=cestfini` |
-| `GET /cmd?token={t}&cmd={c}` | Token-validated commands: `refresh` (reload data; 409 `{"status": "busy", …}` if one is already running), `cestfini` (push metrics + shutdown) |
+| `GET /refresh` | 403 — use `/cmd?cmd=refresh` |
+| `GET /cestfini` | 403 — use `/cmd?cmd=cestfini` |
+| `GET /cmd?cmd={c}` | Token-validated (`X-CWVA-Token` header) commands: `refresh` (reload data; 409 `{"status": "busy", …}` if one is already running), `cestfini` (push metrics + shutdown) |
 
 ---
 
@@ -417,6 +436,8 @@ The ontology and vocabulary are also served as linked data:
 - Archived at: [DBpedia Archivo](https://archivo.dbpedia.org/info?o=http://visualartsdna.org/model/)
 
 ## Getting Help
+**Managing data** — the [CWVA dashboard](https://github.com/visualartsdna-org/cwva-dashboard); start with [START_HERE.md](https://github.com/visualartsdna-org/cwva-dashboard/blob/main/START_HERE.md).
+
 **Sample Data** — see DATA_GUIDE.md for sample data and data development best practices.
 
 **Deployment problems** — server won't start, config issues, 

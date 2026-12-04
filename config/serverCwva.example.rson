@@ -70,8 +70,11 @@
   # ── Thumbnails — auto-generated, not in any git repo ────────────────────
   "thumbnails": "/home/user/cwva/thumbnails",
 
-  # Canonical domain used to construct RDF subject URIs.
-  # Should match the domain embedded in your ontology and instance data.
+  # Your collection's own domain: the base of its works, images and documents
+  # (http://janedoe-art.com). The ontology and thesaurus are always
+  # http://visualartsdna.org. Choose it once: it is part of every identifier.
+  # http:// or https://, a lower-case host, an optional port, nothing after.
+  # Absent: http://visualartsdna.org (the reference collection and the sample).
   "domain": "http://visualartsdna.org",
 
   # Address to listen on. Absent means every interface (0.0.0.0).
