@@ -52,7 +52,11 @@ def main():
     if not os.environ.get("ANTHROPIC_API_KEY") and cfg.get("agentUrl"):
         Server.log_out("WARNING: ANTHROPIC_API_KEY not set — Ask/AI page will fail")
 
-    srv = Server(cfg, test_mode=test_mode)
+    try:
+        srv = Server(cfg, test_mode=test_mode)
+    except ValueError as e:  # an unusable `domain`: the message says what to write
+        Server.log_err(f"Cannot start: {e}")
+        sys.exit(2)
     srv.verbose_log(f"Config loaded from {cfg_path}")
     if test_mode:
         Server.log_out("Running in --test mode — metrics snapshots will NOT be uploaded to GCP on shutdown")

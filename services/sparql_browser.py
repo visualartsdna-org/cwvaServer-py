@@ -20,7 +20,7 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.responses import Response
 
-from rdf.prefixes import FOR_QUERY, VAD, WORK, THE, TKO, SCHEMA
+from rdf.prefixes import VAD, THE, TKO, SCHEMA, for_query
 from rdflib.namespace import RDF, RDFS, SKOS, OWL, XSD
 from server import Server
 from util.html_template import head, tail
@@ -40,9 +40,9 @@ _RATE_WINDOW = 600  # 10 minutes
 _rate_limits: dict = {}
 _rate_lock = threading.Lock()
 
-# Namespace prefix table for URI shortening in result cells
-_NS_MAP = [
-    ("work",   str(WORK)),
+# Namespace prefix table for URI shortening in result cells. `work:` is the
+# collection's own base (rdf/bases.py), so it is added when used.
+_NS_MAP_FIXED = [
     ("vad",    str(VAD)),
     ("the",    str(THE)),
     ("tko",    str(TKO)),
@@ -191,7 +191,8 @@ def run_query(graph, full_sparql: str):
 
 def _short_uri(uri: str) -> str:
     """Return a prefixed short name for known namespaces, else last segment."""
-    for pfx, ns in _NS_MAP:
+    from rdf.bases import work_ns
+    for pfx, ns in [("work", str(work_ns())), *_NS_MAP_FIXED]:
         if uri.startswith(ns) and len(uri) > len(ns):
             return f"{pfx}:{uri[len(ns):]}"
     return uri.split("#")[-1].split("/")[-1] or uri
@@ -200,9 +201,9 @@ def _short_uri(uri: str) -> str:
 def _uri_cell(uri: str) -> str:
     """Render a URI value as a table cell with a link."""
     display = html_mod.escape(_short_uri(uri))
-    if "visualartsdna.org" in uri:
-        from urllib.parse import urlparse
-        href = html_mod.escape(urlparse(uri).path)
+    from rdf.bases import is_internal, to_path
+    if is_internal(uri):
+        href = html_mod.escape(to_path(uri))
         return f'<td><a href="{href}">{display}</a></td>'
     href = html_mod.escape(uri)
     return f'<td><a href="{href}" target="_blank" rel="noopener">{display}</a></td>'
@@ -327,7 +328,7 @@ def _execute(graph, sparql: str, fmt: str, is_mobile: bool) -> dict:
         info["status"] = "update disabled"
         return info
 
-    guarded = FOR_QUERY + inject_limit(sparql)
+    guarded = for_query() + inject_limit(sparql)
     t0 = datetime.datetime.now().timestamp()
     result, err = run_query(graph, guarded)
     info["time_ms"] = int((datetime.datetime.now().timestamp() - t0) * 1000)
@@ -470,21 +471,14 @@ _CSS = """\
   .sparql-below{max-width:100%;}}
 </style>"""
 
-_PREFIXES_TABLE = """\
-<table class="pfx-table">
-<tr><td>dct:</td><td>&lt;http://purl.org/dc/terms/&gt;</td></tr>
-<tr><td>foaf:</td><td>&lt;http://xmlns.com/foaf/0.1/&gt;</td></tr>
-<tr><td>owl:</td><td>&lt;http://www.w3.org/2002/07/owl#&gt;</td></tr>
-<tr><td>rdf:</td><td>&lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt;</td></tr>
-<tr><td>rdfs:</td><td>&lt;http://www.w3.org/2000/01/rdf-schema#&gt;</td></tr>
-<tr><td>schema:</td><td>&lt;https://schema.org/&gt;</td></tr>
-<tr><td>skos:</td><td>&lt;http://www.w3.org/2004/02/skos/core#&gt;</td></tr>
-<tr><td>the:</td><td>&lt;http://visualartsdna.org/thesaurus/&gt;</td></tr>
-<tr><td>tko:</td><td>&lt;http://visualartsdna.org/takeout/&gt;</td></tr>
-<tr><td>vad:</td><td>&lt;http://visualartsdna.org/model//&gt;</td></tr>
-<tr><td>work:</td><td>&lt;http://visualartsdna.org/work/&gt;</td></tr>
-<tr><td>xsd:</td><td>&lt;http://www.w3.org/2001/XMLSchema#&gt;</td></tr>
-</table>"""
+def _prefixes_table() -> str:
+    """The prefixes every query gets, as shown beside the editor: the real
+    block, so `work:` shows the collection's own base."""
+    import re as _re
+    rows = "".join(
+        f"<tr><td>{p}:</td><td>&lt;{html_mod.escape(ns)}&gt;</td></tr>\n"
+        for p, ns in _re.findall(r"prefix\s+(\w+):\s+<([^>]+)>", for_query()))
+    return f'<table class="pfx-table">\n{rows}</table>'
 
 
 def _build_page(srv: Server, sparql: str, fmt: str, info: dict,
@@ -520,7 +514,7 @@ document.getElementById('queryList').addEventListener('change', function() {
 <div class="sparql-below">
   <div class="pfx-below">
     <h4>Prefixes</h4>
-    {_PREFIXES_TABLE}
+    {_prefixes_table()}
   </div>
   <div>
     <h4>Notes</h4>

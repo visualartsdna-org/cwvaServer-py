@@ -9,8 +9,9 @@ from urllib.parse import urlparse
 from rdflib import URIRef, BNode, Literal
 from rdflib.namespace import RDF, RDFS, SKOS, OWL
 
-from rdf.prefixes import VAD, WORK, THE, SCHEMA, NS_MAP, FOR_QUERY
-from rdf.query_support import QuerySupport, sparql_select
+from rdf.prefixes import VAD, THE, SCHEMA
+from rdf.bases import is_internal, to_path, work_ns
+from rdf.query_support import QuerySupport, detail_iri, sparql_select
 from server import Server
 from util.html_template import ai_notice, head, table_head, TABLE_TAIL, tail
 
@@ -39,7 +40,7 @@ def _ns_map(graph):
     same namespace before inserting the preferred prefix.
     """
     m = dict(graph.namespaces())
-    preferred = [("vad", VAD), ("work", WORK), ("the", THE),
+    preferred = [("vad", VAD), ("work", work_ns()), ("the", THE),
                  ("schema", SCHEMA), ("skos", SKOS), ("rdf", RDF),
                  ("rdfs", RDFS), ("owl", OWL)]
     preferred_ns_strs = {str(ns) for _, ns in preferred}
@@ -54,14 +55,11 @@ def _ns_map(graph):
 def _href(uri: str) -> str:
     """Root-relative path for internal URIs; absolute URL for external ones.
 
-    Only http://visualartsdna.org URIs are rehosted and converted to a
-    root-relative path (avoiding WSL2 localhost forwarding failures).
-    External URIs (W3C, schema.org, etc.) are returned unchanged so their
-    host and fragment are preserved.
+    Internal means the commons or the collection's own base (rdf/bases.py),
+    root-relative to avoid WSL2 localhost forwarding failures. External URIs
+    (W3C, schema.org, etc.) are returned unchanged.
     """
-    if "visualartsdna.org" in uri:
-        return urlparse(Server.rehost(uri)).path
-    return uri
+    return to_path(uri)
 
 
 def _short(uri, ns_map: dict) -> str:
@@ -140,7 +138,7 @@ def _media_href(uri: str) -> str:
     reads the whole file into memory.  The /media handler falls back to a
     filename-only search, so the basename is enough.
     """
-    if "visualartsdna.org" not in uri:
+    if not is_internal(uri):
         return uri
     return "/media/" + urlparse(uri).path.split("/")[-1]
 
@@ -493,7 +491,7 @@ def process(srv: Server, ns: str, guid: str, host: str, is_mobile: bool) -> str:
     # Route keys use full words; display uses preferred short prefixes
     _DISPLAY_PFX = {"work": "work", "model": "vad", "thesaurus": "the"}
 
-    uri_str   = str(NS_MAP[ns]) + guid
+    uri_str   = str(detail_iri(ns, guid))
     uri_short = f"{_DISPLAY_PFX.get(ns, ns)}:{guid}"
     uri_path  = _href(uri_str)
 

@@ -37,16 +37,15 @@ HEADER = "X-CWVA-Token"
 
 
 def from_request(request) -> str:
-    """The token a request carries: the X-CWVA-Token header when present, which
-    then decides alone, else ?token= (accepted in 5.1.9, to be dropped once the
-    clients send the header; agreed with the dashboard, L-0067/L-0069).
+    """The token a request carries, from the X-CWVA-Token header only.
 
-    The header keeps the token out of the access log, which records the request
-    line and not headers. Do not add header logging anywhere: it would undo that.
+    5.1.9 also accepted ?token=; 5.2.0 drops it, as agreed with the dashboard
+    (L-0067/L-0069), now that cwva_cmd.py, metricsCompiler.py and the dashboard
+    (from 1.0.5) send the header. The header keeps the token out of the access
+    log, which records the request line and not headers. Do not add header
+    logging anywhere: it would undo that.
     """
-    if HEADER in request.headers:
-        return request.headers[HEADER]
-    return request.query_params.get("token", "")
+    return request.headers.get(HEADER, "")
 
 
 def validate(token_str: str) -> bool:

@@ -3,7 +3,8 @@
 import html as html_mod
 from urllib.parse import urlparse
 
-from rdf.prefixes import NS_MAP, VAD, SCHEMA
+from rdf.bases import to_path
+from rdf.prefixes import VAD, SCHEMA
 from rdf.query_support import QuerySupport, sparql_select
 from server import Server
 from util.html_template import head, tail
@@ -15,16 +16,29 @@ def _remove_protocol(url: str) -> str:
 
 
 def _work_uri(work_curi: str) -> str:
+    """The work named by ?work=: `work:<id>` (the collection's own record, else the
+    commons', via the shared resolver) or a full http(s) IRI. "" for anything else.
+
+    The value is interpolated into SPARQL as <...>, so it is validated: until
+    5.2.0 any string was accepted here, and `work:` always expanded to
+    visualartsdna.org, the shorthand round trip c1 found in the dashboard.
+    """
+    from rdf.query_support import _valid_local_name, detail_iri
+    work_curi = (work_curi or "").strip()
     if work_curi.startswith("work:"):
-        return str(NS_MAP["work"]) + work_curi[len("work:"):]
-    return work_curi
+        try:
+            return str(detail_iri("work", work_curi[len("work:"):]))
+        except ValueError:
+            return ""
+    p = urlparse(work_curi)
+    if p.scheme in ("http", "https") and p.netloc and _valid_local_name(work_curi):
+        return work_curi
+    return ""
 
 
 def _root_rel(uri: str) -> str:
     """Return root-relative path for internal URIs, unchanged for external ones."""
-    if uri and "visualartsdna.org" in uri:
-        return urlparse(Server.rehost(uri)).path
-    return uri
+    return to_path(uri) if uri else uri
 
 
 def get(srv: Server, work_curi: str, bkg: str = "", is_mobile: bool = False) -> str:
@@ -34,13 +48,18 @@ def get(srv: Server, work_curi: str, bkg: str = "", is_mobile: bool = False) -> 
     host = srv.cfg.get("host", "")
 
     work_uri = _work_uri(work_curi)
+    if not work_uri:
+        return head(host, server=srv) + "<p>No such work.</p>" + tail()
 
     label = qs.query_label(work_uri)
     descr = qs.query_one_property(work_uri, str(SCHEMA.description))
     model_uri = qs.query_one_property(work_uri, str(VAD.image3d))
     bkg_uri = qs.query_one_property(work_uri, str(VAD.background))
 
-    # bkg param overrides the work's default background
+    # bkg param overrides the work's default background. It is interpolated
+    # into SPARQL like ?work=, so only a valid http(s) IRI is used.
+    if bkg and not _work_uri(bkg):
+        bkg = ""
     selected = bkg if bkg else bkg_uri
     bkg_image = qs.query_one_property(selected, str(SCHEMA.image)) if selected else ""
 

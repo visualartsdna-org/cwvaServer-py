@@ -30,6 +30,7 @@ from util import rson, token  # noqa: E402
 from util.net import allowed_host, is_loopback  # noqa: E402
 
 PINS = {
+    "domain.json": "08b7261023a822025c47b6cc6991263d97d96e070c455726af00173897de2d98",
     "host.json": "3dcbfa423379c22a2b9e51b0a34c3fa68a8a4f80d44555f378ef5d9e3ae792a9",
     "label.json": "339b73ccad5798817a546dcdb076d2ea3cbc4ecfaa1f0fc7df04cf0e0e608c56",
     "loopback.json": "37a762a97817a5b14ee220af990fd37949ada216ff715f403a6e482f625b518d",
@@ -146,6 +147,18 @@ class Label(unittest.TestCase):
                     self.assertEqual(str(g.value(p, SH.pattern)), table["pattern"])
                     self.assertEqual(int(g.value(p, SH.minLength)), 1)
                     self.assertEqual(int(g.value(p, SH.maxLength)), table["max_length"])
+
+
+class Domain(unittest.TestCase):
+    def test_cases(self):
+        from rdf.bases import check_domain
+        for case in _table("domain.json")["cases"]:
+            with self.subTest(raw=case["raw"]):
+                if case["cwva_py"] is None:
+                    with self.assertRaises(ValueError):
+                        check_domain(case["raw"])
+                else:
+                    self.assertEqual(check_domain(case["raw"]), case["cwva_py"])
 
 
 class Host(unittest.TestCase):

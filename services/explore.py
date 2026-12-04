@@ -4,7 +4,7 @@ import html as html_mod
 import os
 from urllib.parse import urlparse
 
-from rdf.prefixes import VAD, WORK, THE, SCHEMA, FOR_QUERY
+from rdf.prefixes import VAD, WORK, THE, SCHEMA, for_query
 from rdf.query_support import QuerySupport, sparql_select
 from server import Server
 from util.html_template import head, tail
@@ -26,9 +26,8 @@ _VIZ_GUIDS = [
 
 def _href(uri: str) -> str:
     """Return a root-relative path for internal URIs, unchanged for external."""
-    if "visualartsdna.org" in uri:
-        return urlparse(Server.rehost(uri)).path
-    return uri
+    from rdf.bases import to_path
+    return to_path(uri)
 
 
 def _short(uri: str) -> str:
@@ -66,7 +65,7 @@ def build_graph_data(graph, graph_type: str, scheme_uris: list, schema_graph=Non
 
     if graph_type == "ontology":
         # Step 1: scheme members with labels — rdfs store (has inferred/policy data)
-        member_rows = list(graph.query(FOR_QUERY + f"""
+        member_rows = list(graph.query(for_query() + f"""
             SELECT DISTINCT ?cls ?label ?comment WHERE {{
                 ?cls skos:inScheme ?scheme ;
                      rdfs:label ?label .
@@ -84,7 +83,7 @@ def build_graph_data(graph, graph_type: str, scheme_uris: list, schema_graph=Non
 
         # Step 2: direct one-hop subClassOf edges — schema store (pre-inference)
         edge_src = schema_graph if schema_graph is not None else graph
-        subclass_rows = list(edge_src.query(FOR_QUERY + """
+        subclass_rows = list(edge_src.query(for_query() + """
             SELECT ?cls ?parent WHERE {
                 ?cls rdfs:subClassOf ?parent .
                 FILTER(!isBlank(?cls) && !isBlank(?parent))
@@ -115,7 +114,7 @@ def build_graph_data(graph, graph_type: str, scheme_uris: list, schema_graph=Non
         # Batch-fetch labels for external terminal nodes from rdfs store
         if external_parents:
             ext_values = " ".join(f"<{p}>" for p in external_parents)
-            for row in graph.query(FOR_QUERY + f"""
+            for row in graph.query(for_query() + f"""
                 SELECT ?uri ?label WHERE {{
                     ?uri rdfs:label ?label .
                     VALUES ?uri {{ {ext_values} }}
@@ -126,7 +125,7 @@ def build_graph_data(graph, graph_type: str, scheme_uris: list, schema_graph=Non
                     nodes[uri]["label"] = str(row.label)
 
     elif graph_type == "thesaurus":
-        results = graph.query(FOR_QUERY + f"""
+        results = graph.query(for_query() + f"""
             SELECT DISTINCT ?concept ?label ?definition ?broader ?broaderLabel WHERE {{
                 ?concept skos:inScheme ?scheme ;
                          rdfs:label ?label .
@@ -169,7 +168,7 @@ def _load_viz_items(srv: Server, qs: QuerySupport) -> list:
     """Query the 3 GLB work items for the Data Visualizations section."""
     items = []
     for guid in _VIZ_GUIDS:
-        uri = str(WORK) + guid
+        uri = str(WORK) + guid  # VisualArtsDNA's own works: always the commons base
         rows = sparql_select(qs.graph, f"""
             SELECT ?label ?img ?tagImg WHERE {{
                 <{uri}> rdfs:label ?label ;

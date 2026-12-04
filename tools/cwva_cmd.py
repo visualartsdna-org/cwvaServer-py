@@ -86,18 +86,20 @@ def get_token() -> str:
 # ── Send command ───────────────────────────────────────────────────────────
 
 def send_cmd(host: str, command: str, timeout: int = 300) -> dict:
-    token = get_token()
-    url = f"{host}/cmd?token={token}&cmd={command}"
-    with urllib.request.urlopen(url, timeout=timeout) as r:
+    # The token goes in the X-CWVA-Token header (cwva-py 5.2.0 accepts nothing
+    # else), which keeps it out of the server's access log.
+    req = urllib.request.Request(f"{host}/cmd?cmd={command}",
+                                 headers={"X-CWVA-Token": get_token()})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())
 
 
 # ── OS status (remote) ────────────────────────────────────────────────────
 
 def show_status(host: str, timeout: int = 300):
-    token = get_token()
-    url = f"{host}/status/os?token={token}"
-    with urllib.request.urlopen(url, timeout=timeout) as r:
+    req = urllib.request.Request(f"{host}/status/os",
+                                 headers={"X-CWVA-Token": get_token()})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.loads(r.read())
     for section in ("system", "python", "java", "disk", "logs", "errors"):
         print(f"=== {section.capitalize()} ===")

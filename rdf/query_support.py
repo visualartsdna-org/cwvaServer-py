@@ -1,11 +1,11 @@
 """SPARQL query helpers — port of QuerySupport.groovy.
 
-All queries prepend FOR_QUERY prefixes and target the rdfs store.
+All queries prepend for_query() prefixes and target the rdfs store.
 """
 
 from rdflib import Graph, URIRef
 
-from rdf.prefixes import FOR_QUERY, NS_MAP, bind_standard_prefixes
+from rdf.prefixes import NS_MAP, bind_standard_prefixes, for_query
 
 
 # ---------------------------------------------------------------------------
@@ -29,7 +29,7 @@ def _valid_local_name(name: str) -> bool:
 
 def sparql_select(graph: Graph, sparql: str) -> list:
     """Execute a SELECT query; return list of {varname: value_string} dicts."""
-    results = graph.query(FOR_QUERY + sparql)
+    results = graph.query(for_query() + sparql)
     rows = []
     for row in results:
         rows.append({
@@ -41,14 +41,35 @@ def sparql_select(graph: Graph, sparql: str) -> list:
 
 def sparql_construct(graph: Graph, sparql: str) -> Graph:
     """Execute a CONSTRUCT query; return result as a new Graph."""
-    result = graph.query(FOR_QUERY + sparql)
+    result = graph.query(for_query() + sparql)
     g = Graph()
     for triple in result:
         g.add(triple)
-    # Bind the canonical prefixes (from FOR_QUERY) so the result serializes
+    # Bind the canonical prefixes (from for_query()) so the result serializes
     # with vad:/the:/work:/... instead of auto-generated ns1:/ns2:.
     bind_standard_prefixes(g)
     return g
+
+
+def detail_iri(ns: str, local: str) -> URIRef:
+    """The IRI a detail route names: /work/{local}, /model/{cls}, /thesaurus/{term}.
+
+    The one resolver for the page, its ?format= export, the @id row and the
+    Tags section, so they cannot disagree. A work resolves to the collection's
+    own record, else a commons record of that name (rdf/bases.resolve_work);
+    model and thesaurus terms are always the commons'.
+    """
+    if ns not in NS_MAP:
+        raise ValueError(f"Unknown namespace: {ns!r}")
+    if not _valid_local_name(local):
+        raise ValueError(f"Invalid identifier: {local!r}")
+    if ns == "work":
+        from rdf.bases import resolve_work
+        from server import Server
+        srv = Server.get_instance()
+        instances = srv.dbm.instances if srv is not None and srv.dbm is not None else None
+        return resolve_work(local, instances)
+    return URIRef(str(NS_MAP[ns]) + local)
 
 
 # ---------------------------------------------------------------------------
@@ -62,12 +83,7 @@ class QuerySupport:
         self.graph = graph
 
     def _build_uri(self, ns: str, guid: str) -> URIRef:
-        namespace = NS_MAP.get(ns)
-        if namespace is None:
-            raise ValueError(f"Unknown namespace: {ns!r}")
-        if not _valid_local_name(guid):
-            raise ValueError(f"Invalid identifier: {guid!r}")
-        return URIRef(str(namespace) + guid)
+        return detail_iri(ns, guid)
 
     def query(self, ns: str, guid: str) -> dict:
         """Main browser-page query.
