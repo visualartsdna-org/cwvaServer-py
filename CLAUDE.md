@@ -498,7 +498,7 @@ locally instead of uploading.
 ## Requirements
 
 ```
-fastapi>=0.111
+fastapi>=0.111,<0.142   # 0.142+ crashes with current opentelemetry-api (R1-11)
 uvicorn[standard]>=0.29
 rdflib>=7.0
 owlrl>=6.0

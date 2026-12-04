@@ -26,8 +26,8 @@ never on the public server. Follow its [START_HERE.md](https://github.com/visual
 
 Its Monitoring page refreshes cwva-py with the phrase in `~/.secrets.rson`, as
 `cwva_cmd.py` does, so the phrase must match the server's. Set the server address
-in the dashboard's `instances.targets` to your cwva-py port. It needs cwva-py 5.1.8
-or later, and 5.2.0 for a collection under its own domain.
+in the dashboard's `instances.targets` to your cwva-py port. It needs cwva-py 5.2.0
+or later.
 
 ---
 

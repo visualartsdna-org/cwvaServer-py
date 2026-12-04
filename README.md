@@ -10,7 +10,7 @@ handling all HTML pages, RDF data, static assets, and AI agent proxy.
 A CWVA deployment has two parts. **cwva-py publishes** the collection: the gallery, the work pages, the linked data. **The [CWVA dashboard](https://github.com/visualartsdna-org/cwva-dashboard) is where the collection is made and kept right**: forms for works, artists and artist profiles; annotation from the shared thesaurus; checks on every record against the ontology and the collection's own rules; a review of exactly what will change before anything is published; a history of published changes, so one can be rolled back; provenance and storage records; and optional AI-assisted analysis of criticism. It runs on your own computer, never on the public server, and writes to the folder, git repository or bucket that cwva-py reads. **Every deployment should include it.** Writing Turtle by hand remains possible, but it gets none of those checks. Start with [START_HERE.md](https://github.com/visualartsdna-org/cwva-dashboard/blob/main/START_HERE.md).
 
 The dashboard needs Linux or Windows 11 with WSL2, Python 3.11+, git, and cwva-py
-5.1.8 or later; a collection under its own domain needs cwva-py 5.2.0. It listens on
+5.2.0 or later. It listens on
 `localhost` only (port 8100). Its AI-assisted steps are optional and need an API key.
 It does not replace cwva-py, which still serves the public site.
 

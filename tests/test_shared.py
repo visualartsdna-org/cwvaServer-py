@@ -177,3 +177,25 @@ class Loopback(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Requirements(unittest.TestCase):
+    """The installed FastAPI lies inside the range requirements.txt states.
+
+    FastAPI 0.142+ answers every request with 500 alongside the current
+    opentelemetry-api (R1-11). A fresh install takes the newest version the
+    range allows, so the range is the protection; this test catches an
+    environment, or a range, that drifts past it.
+    """
+
+    def test_fastapi_within_requirements(self):
+        import fastapi
+        line = next(l for l in (ROOT / "requirements.txt").read_text().splitlines()
+                    if l.strip().startswith("fastapi"))
+        ver = tuple(int(x) for x in fastapi.__version__.split(".")[:3])
+        for op, bound in re.findall(r"(>=|<)\s*([0-9.]+)", line):
+            b = tuple(int(x) for x in bound.split("."))
+            b = b + (0,) * (3 - len(b))
+            with self.subTest(constraint=op + bound):
+                self.assertTrue(ver >= b if op == ">=" else ver < b,
+                                f"fastapi {fastapi.__version__} outside {line.strip()}")
