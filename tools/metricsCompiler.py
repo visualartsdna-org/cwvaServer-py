@@ -176,10 +176,11 @@ def sync_snapshots(bucket_name: str, metrics_dir: Path):
 # ---------------------------------------------------------------------------
 
 def fetch_live_metrics(host: str) -> dict:
-    # /metrics is token-validated from cwva-py 5.1.8: it is keyed by visitor IP.
+    # /metrics needs a token (cwva-py 5.1.8), in the X-CWVA-Token header (5.2.0).
     url = f"{host}/metrics"
-    resp = requests.get(url, params={"token": get_token()}, timeout=30,
-                        headers={"User-Agent": "cwva-metrics-compiler"})
+    resp = requests.get(url, timeout=30,
+                        headers={"User-Agent": "cwva-metrics-compiler",
+                                 "X-CWVA-Token": get_token()})
     resp.raise_for_status()
     return resp.json()
 

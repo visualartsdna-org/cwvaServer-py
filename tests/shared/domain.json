@@ -1,0 +1,150 @@
+{
+  "note": "Identical in cwva-py and the dashboard. Change both or neither, with a ledger entry naming the old and new SHA-256. Copy the file byte for byte; never regenerate it. Each case gives the normalised value per program, or null where that program refuses it (the dashboard will not start; cwva-py will not start and says what to write). They differ on purpose for blank, absent and https://visualartsdna.org: the dashboard mints identifiers, cwva-py reads them.",
+  "cases": [
+    {
+      "raw": "http://janedoe-art.com",
+      "dashboard": "http://janedoe-art.com",
+      "cwva_py": "http://janedoe-art.com"
+    },
+    {
+      "raw": "https://janedoe-art.com",
+      "dashboard": "https://janedoe-art.com",
+      "cwva_py": "https://janedoe-art.com"
+    },
+    {
+      "raw": "http://localhost:8080",
+      "dashboard": "http://localhost:8080",
+      "cwva_py": "http://localhost:8080"
+    },
+    {
+      "raw": "http://janedoe-art.com/",
+      "dashboard": "http://janedoe-art.com",
+      "cwva_py": "http://janedoe-art.com"
+    },
+    {
+      "raw": " http://janedoe-art.com ",
+      "dashboard": "http://janedoe-art.com",
+      "cwva_py": "http://janedoe-art.com"
+    },
+    {
+      "raw": "http://visualartsdna.org",
+      "dashboard": "http://visualartsdna.org",
+      "cwva_py": "http://visualartsdna.org"
+    },
+    {
+      "raw": "http://www.visualartsdna.org",
+      "dashboard": "http://www.visualartsdna.org",
+      "cwva_py": "http://www.visualartsdna.org"
+    },
+    {
+      "raw": "janedoe-art.com",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://janedoe-art.com/art",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://janedoe-art.com/?x",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://janedoe-art.com#x",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://JaneDoe-art.com",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://http://janedoe-art.com",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://user@janedoe-art.com",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://janedoe-art.com:80",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "https://janedoe-art.com:443",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://janedoe-art.com.",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "ftp://janedoe-art.com",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://jane doe.com",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://janedoe-art.com:99999",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://janedoe-art.com\nx",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "http://VisualArtsDNA.org",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "https://visualartsdna.org:443",
+      "dashboard": null,
+      "cwva_py": null
+    },
+    {
+      "raw": "",
+      "dashboard": null,
+      "cwva_py": "http://visualartsdna.org"
+    },
+    {
+      "raw": "   ",
+      "dashboard": null,
+      "cwva_py": "http://visualartsdna.org"
+    },
+    {
+      "raw": null,
+      "dashboard": null,
+      "cwva_py": "http://visualartsdna.org"
+    },
+    {
+      "raw": "https://visualartsdna.org",
+      "dashboard": null,
+      "cwva_py": "http://visualartsdna.org"
+    },
+    {
+      "raw": "https://visualartsdna.org/",
+      "dashboard": null,
+      "cwva_py": "http://visualartsdna.org"
+    }
+  ]
+}

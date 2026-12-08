@@ -332,6 +332,16 @@ class DBMgr:
                       self.schema, self.data, self.rdfs):
             bind_standard_prefixes(store)
 
+        # A domain that matches none of the works is a mismatch nobody would
+        # otherwise notice: their pages resolve through the commons fallback or
+        # not at all. An empty collection says nothing.
+        from rdf.bases import own, own_work_count
+        works, mine = own_work_count(self.instances)
+        if works and not mine:
+            Server.log_out(
+                f"WARNING: none of the {works} works is under the configured domain "
+                f"{own()} (`domain` in the config). Check it matches the works' identifiers.")
+
         elapsed = time.time() - t0
         Server.log_out(
             f"Data load complete in {elapsed:.1f}s — "

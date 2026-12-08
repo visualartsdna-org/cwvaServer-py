@@ -1,4 +1,6 @@
-fastapi>=0.111
+# FastAPI 0.142+ crashes on every request with the current opentelemetry-api
+# (cross-review R1-11, 2026-12-04). Lift the cap only after a fresh-install test.
+fastapi>=0.111,<0.142
 uvicorn[standard]>=0.29
 rdflib>=7.0
 owlrl>=6.0

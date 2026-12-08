@@ -16,6 +16,21 @@ Three deployment options are available, ranked by fit for ongoing production use
 
 ---
 
+## The CWVA Dashboard: part of every deployment
+
+A deployment is cwva-py **plus** the [CWVA dashboard](https://github.com/visualartsdna-org/cwva-dashboard). cwva-py publishes the
+collection; the dashboard is where records are created, checked, reviewed and
+published, with history. It is a separate repository, usually checked out at
+`~/cwva-py/dashboard`, and runs on your own computer (port 8100, `localhost` only),
+never on the public server. Follow its [START_HERE.md](https://github.com/visualartsdna-org/cwva-dashboard/blob/main/START_HERE.md).
+
+Its Monitoring page refreshes cwva-py with the phrase in `~/.secrets.rson`, as
+`cwva_cmd.py` does, so the phrase must match the server's. Set the server address
+in the dashboard's `instances.targets` to your cwva-py port. It needs cwva-py 5.2.0
+or later.
+
+---
+
 ## Option 1 — Git Clone (Recommended)
 
 The project is on GitHub, so this is the normal path. Gives version history,

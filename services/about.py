@@ -141,14 +141,35 @@ repository for details.
 <li><a href="https://github.com/visualartsdna-org/cwvaMetacontent">cwvaMetacontent on GitHub</a></li>
 </ul>
 
+<h3>The Dashboard</h3>
+<p>
+A CWVA deployment has two parts. cwvaServer-py publishes the collection: the
+gallery, the work pages, the linked data. The <b>CWVA dashboard</b> is where the
+collection is made and kept right: forms for works, artists and artist profiles;
+annotation from the shared thesaurus; checks on every record before anything is
+published; a review of exactly what will change; a history of published changes,
+so one can be rolled back; provenance and storage records; and optional
+AI-assisted analysis of criticism.
+</p>
+<p>
+It runs on the artist's own computer, never on the public server, and writes to
+the folder, git repository or cloud bucket that the server reads. This collection
+is maintained with it. Every CWVA deployment should include it; it is open source,
+like the server.
+</p>
+<ul>
+<li><a href="https://github.com/visualartsdna-org/cwva-dashboard">cwva-dashboard on GitHub</a></li>
+<li><a href="https://github.com/visualartsdna-org/cwva-dashboard/blob/main/START_HERE.md">Start here: installing and using the dashboard</a></li>
+</ul>
+
 <h3>Ongoing Development</h3>
 <p>
 VisualArtsDNA is an evolving project. The ontology continues to expand as new
 artworks, concepts, and relationships are added. Planned development includes:
 </p>
 <ul>
-<li>An authoring agent to help artists create structured data from natural
-language descriptions</li>
+<li>An authoring agent, extending the dashboard's forms with natural-language
+entry</li>
 <li>Federated gallery support — linking catalogs across independently hosted servers</li>
 <li>Community governance of the shared ontology via the cwvaMetacontent repository</li>
 <li>AR viewing for 3D works on iOS, Android, and Meta Quest</li>

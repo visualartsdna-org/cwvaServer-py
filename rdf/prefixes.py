@@ -38,23 +38,31 @@ NS_MAP = {
 }
 
 
-# Canonical prefix bindings parsed once from FOR_QUERY — the single source
-# of truth. Adding or renaming a prefix in FOR_QUERY propagates everywhere
-# bind_standard_prefixes() is used. (xs and xsd both map to the XSD
-# namespace; RDFLib picks one consistently for serialization — harmless.)
-_FOR_QUERY_PREFIXES = {
-    m.group(1): m.group(2)
-    for m in re.finditer(r"prefix\s+(\w*):\s+<([^>]+)>", FOR_QUERY, re.IGNORECASE)
-}
+def _parse(block: str) -> dict:
+    return {m.group(1): m.group(2)
+            for m in re.finditer(r"prefix\s+(\w*):\s+<([^>]+)>", block, re.IGNORECASE)}
+
+
+def for_query() -> str:
+    """The prefix block every query starts with, `work:` on the collection's own base.
+
+    FOR_QUERY above is the reference collection's block, kept for the few uses
+    that must name the commons. From 5.2.0 queries use this function, read at
+    use, because the own base is set from the config after these modules are
+    imported (rdf/bases.py). For the reference collection the two are identical.
+    """
+    from rdf.bases import work_ns
+    return FOR_QUERY.replace(f"<{WORK}>", f"<{work_ns()}>")
 
 
 def bind_standard_prefixes(g: Graph, override: bool = False) -> Graph:
-    """Bind every prefix from FOR_QUERY onto a graph before serialization.
+    """Bind every prefix from for_query() onto a graph before serialization.
 
     Without this, RDFLib auto-generates ns1:, ns2: etc. for unbound
-    namespaces. Deriving the set from FOR_QUERY keeps a single source of
-    truth across sparql_construct, _serve_graph, and db_mgr.
+    namespaces. Deriving the set from the prefix block keeps a single source of
+    truth across sparql_construct, _serve_graph, and db_mgr; `work:` names the
+    collection's own base.
     """
-    for prefix, namespace in _FOR_QUERY_PREFIXES.items():
+    for prefix, namespace in _parse(for_query()).items():
         g.bind(prefix, namespace, override=override)
     return g

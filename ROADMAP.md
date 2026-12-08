@@ -17,8 +17,8 @@ Ideas and future directions. Not commitments — priorities will shift.
 
 ## v5.1 — RELEASED
 
-5.1.0 was the feature release, tagged `v5.1.0`; current is **5.1.9**. See
-"Maintenance releases" below for 5.1.1–5.1.9.
+5.1.0 was the feature release, tagged `v5.1.0`; current is **5.2.0**. See
+"Maintenance releases" below for 5.1.1–5.1.9, and v5.2 for 5.2.0.
 
 The feature cycle is documented in **[V5.1PLAN.md](V5.1PLAN.md)** — full design
 notes, decisions and verification for each item:
@@ -117,13 +117,21 @@ server was started while the first was running (log names suggest 13:53).
 
 ---
 
-## Next (v5.2): collections under their own domain
+## v5.2 — collections under their own domain
 
-Honor the `domain` setting, so that a collection's `work/`, `images/` and
-`documents/` addresses can live under its own domain. `model/` and `thesaurus/`
-stay under `visualartsdna.org`. Today `/work/{guid}` resolves only under
-`visualartsdna.org`.
+**5.2.0:** cwva-py honours the `domain` setting. A collection's works, images and
+documents live under its own domain; the ontology and thesaurus stay under
+`http://visualartsdna.org`; both are served from the collection's own server
+(`rdf/bases.py`). A work resolves to the collection's own record, else to a commons
+record of that name. An unusable `domain` stops startup; works none of which are under
+the domain are reported. Tokens only in the `X-CWVA-Token` header. The documentation
+presents the CWVA dashboard as part of every deployment. Agreed with the dashboard in
+collab/RECONCILIATION.md; tested on an own-domain collection and, for the reference
+collection, byte-identical with 5.1.9.
 
+Next in this line: concepts under a collection's own domain (design session first,
+with the dashboard's minting, annotation and tagging); the dashboard's action for
+updating the commons in existing collections; showing provenance on work pages.
 ---
 
 ## Near-term (v5.3)
@@ -392,6 +400,10 @@ Displayed in rdf2html.py as a styled block above the property table for criticis
 Requires vad:hasSummary added to the cwva ontology as a datatype property. See concept_agent_design.md, Document Summary Generation section for full implementation details.
 
 ### Authoring Agent (`cwva_author.py`)
+*The [CWVA dashboard](https://github.com/visualartsdna-org/cwva-dashboard) now provides form-based authoring, checks, review and
+AI-assisted concept derivation. What remains of this entry is natural-language entry
+on top of the dashboard's forms.*
+
 A CLI tool (or lightweight web UI) that lowers the barrier to creating RDF
 content for non-technical users — artists, curators, educators — who are
 domain experts but not RDF practitioners.

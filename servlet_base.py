@@ -171,13 +171,13 @@ def _sparql_json(graph, query: str) -> "tuple[int, str]":
     Returns (200, json_text), or (status, error_message): 408 on timeout,
     400 on any other failure.  Blocking — call via asyncio.to_thread().
     """
-    from rdf.prefixes import FOR_QUERY
+    from rdf.prefixes import for_query
     from rdflib import URIRef, BNode
     from rdflib.term import Literal as RDFLiteral
     from services.sparql_browser import inject_limit, run_query
     import json as _json
 
-    results, err = run_query(graph, FOR_QUERY + inject_limit(query))
+    results, err = run_query(graph, for_query() + inject_limit(query))
     if results is None:
         return (408 if "timed out" in (err or "") else 400), (err or "query failed")
 
@@ -773,11 +773,11 @@ function fallbackCopy(text, btn) {{
 
 @router.get("/refresh")
 async def refresh_direct():
-    return Response("Use /cmd?token={token}&cmd=refresh", status_code=403)
+    return Response("Use /cmd?cmd=refresh with the X-CWVA-Token header", status_code=403)
 
 @router.get("/cestfini")
 async def cestfini_direct():
-    return Response("Use /cmd?token={token}&cmd=cestfini", status_code=403)
+    return Response("Use /cmd?cmd=cestfini with the X-CWVA-Token header", status_code=403)
 
 
 # ---------------------------------------------------------------------------

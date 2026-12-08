@@ -1,5 +1,16 @@
 # Data Guide — cwvaServer-py
 
+**The recommended way to make and change data is the [CWVA dashboard](https://github.com/visualartsdna-org/cwva-dashboard)**: forms
+for works, artists and profiles, checks on every record, and a review of exactly
+what will change before anything is published. Begin with its [START_HERE.md](https://github.com/visualartsdna-org/cwva-dashboard/blob/main/START_HERE.md).
+This guide is the reference for the files themselves, and for editing them by hand.
+
+If you use both, publish or discard the dashboard's drafts before editing files by
+hand, then press **Refresh** in the dashboard. Keep one record per file, named for
+its identifier (`{guid}.ttl`): the dashboard's editors cannot open a file holding
+several. [Bringing in an existing collection](https://github.com/visualartsdna-org/cwva-dashboard/blob/main/docs/about/existing-collection.md)
+explains how to prepare hand-written data.
+
 ## Folder Layout
 
 ```
@@ -115,7 +126,9 @@ Avoid session-temporary URLs from AI tools — they expire quickly.
 ## Which install are you?
 
 How a change to the data reaches the site depends on how cwva-py is set up. The
-instructions below that add or change files refer to this table.
+instructions below that add or change files refer to this table. **C, D and E,
+with the dashboard, are the recommended installs**; A and B are for collections
+kept by hand.
 
 | | Install | To add or change a file |
 |---|---|---|
@@ -136,46 +149,60 @@ Use existing namespace prefixes wherever possible:
 | Prefix | Namespace | Use for |
 |---|---|---|
 | `vad:` | `http://visualartsdna.org/model/` | Defined properties and classes |
-| `work:` | `http://visualartsdna.org/work/` | Works, artists, profiles, entities |
+| `work:` | `<your domain>/work/` | Your works, artists, profiles, entities (see [Your domain](#your-domain)) |
 | `the:` | `http://visualartsdna.org/thesaurus/` | Concepts, notes, thesaurus terms |
 | `schema:` | `https://schema.org/` | Standard metadata (image, dateCreated, etc.) |
 | `skos:` | `http://www.w3.org/2004/02/skos/core#` | Concept relationships and notes |
 | `rdfs:` | `http://www.w3.org/2000/01/rdf-schema#` | Labels and comments |
 
-You can create your own namespace reflecting your domain:
+### Your domain
+
+Your records live under **your own domain**, the `domain` setting in the server's
+config (for example `http://janedoe-art.com`). From cwva-py 5.2.0:
+
+| Kind of address | Base |
+|---|---|
+| Your works, artists, profiles, entities (`work/`), images (`images/`), documents (`documents/`) | your domain |
+| Ontology terms (`vad:`, `model/`) and thesaurus concepts (`the:`, `thesaurus/`) | always `http://visualartsdna.org` |
 
 ```turtle
-@prefix mine: <http://myRegisteredDomain.art/> .
+@prefix work: <http://janedoe-art.com/work/> .
 
-mine:7ca0ed90-8118-461f-8757-9ee35f9fc30f
+work:7ca0ed90-8118-461f-8757-9ee35f9fc30f
     a vad:Watercolor, vad:CreativeWork ;
-    rdfs:label "My Work" .
+    rdfs:label "My Work" ;
+    schema:image <http://janedoe-art.com/images/myWork.jpg> .
 ```
 
-Ensure any new namespace prefix is declared in the TTL file prolog wherever
-it is referenced.
+The domain identifies your records, so choose it once: changing it later means
+changing every identifier. Without a `domain` setting it is
+`http://visualartsdna.org`, which is right only for the reference collection and the
+sample, whose records are under `http://visualartsdna.org` on purpose. cwva-py
+serves only the two bases: a record under any other namespace loads, but its links
+lead off the site. Concepts you create stay in the thesaurus namespace for now; a
+later release lets a collection keep its own.
 
 ---
 
 ### Image and Document URIs
 
-When creating URIs for images or documents use the canonical domain:
+Images and documents are under your domain, like your works:
 
 ```turtle
-schema:image <http://visualartsdna.org/images/myImage.jpg> ;
-the:mdDocument <http://visualartsdna.org/documents/myDoc.md> ;
-the:pdfDocument <http://visualartsdna.org/documents/myDoc.pdf> ;
+schema:image <http://janedoe-art.com/images/myImage.jpg> ;
+the:mdDocument <http://janedoe-art.com/documents/myDoc.md> ;
+the:pdfDocument <http://janedoe-art.com/documents/myDoc.pdf> ;
 ```
 
 Note the namespace: `mdDocument`, `pdfDocument`, and `tag` are `the:`
 (thesaurus), **not** `vad:`. Using `vad:mdDocument` produces a triple the
 browser page will not render as a document link.
 
-At runtime `http://visualartsdna.org` is replaced by your server's host,
-pointing back to your local datastore. This gives you freedom to rehost or
-rename your server — change your IP or domain in the config and all URIs
-update automatically. If you use your actual host directly in the data, you
-will need to update every URI when your server address changes.
+At runtime both bases, your domain and `http://visualartsdna.org`, are served from
+your own server: links and images point back to your local datastore, and a
+document is fetched from it even if your domain is not on the internet yet. The
+`host` setting (where the server answers) can change freely; `domain` (what your
+records are called) should not.
 
 ---
 

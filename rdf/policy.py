@@ -19,7 +19,7 @@ from rdflib import Graph, URIRef, Literal
 from rdflib.namespace import RDF, RDFS, SKOS
 
 from server import Server
-from rdf.prefixes import FOR_QUERY, THE
+from rdf.prefixes import FOR_QUERY, THE, for_query
 
 
 # ---------------------------------------------------------------------------
@@ -150,7 +150,7 @@ def exec(graph: Graph, cfg_dir: str):
             continue
         preview = stripped[:60].replace("\n", " ")
         try:
-            graph.update(FOR_QUERY + stripped)
+            graph.update(for_query() + stripped)
         except Exception as e:
             Server.log_out(f"ERROR in policy update #{i + 1} ({preview!r}): {e}")
             errors += 1
