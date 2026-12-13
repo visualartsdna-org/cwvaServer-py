@@ -106,15 +106,15 @@ leading explanation is detail pages blocking the event loop for seconds each
 under crawler traffic. Not checked: VM memory/OOM records, and whether a second
 server was started while the first was running (log names suggest 13:53).
 
-### Open items after 5.1.5
+### Open items (as of 5.2.0)
 - vmwatch: real email delivery is untested; SMTP and cron are not known to be
   set up on the VM. It alerts on a single failed probe, without a retry
 - Uptime check covers `/status` only; a check on `/` requiring `/work/` would
   also detect an empty gallery
 - Sync failures are logged but startup still continues on a partial store
-- Two overlapping `refresh` commands are not serialized
 - Uvicorn access lines carry no timestamps or durations
 
+(Overlapping refreshes have been serialized since 5.1.9.)
 ---
 
 ## v5.2 — collections under their own domain

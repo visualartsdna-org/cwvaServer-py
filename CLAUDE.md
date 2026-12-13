@@ -10,7 +10,7 @@ Production: GCP Debian VM. Development: Linux (WSL or native).
 **A CWVA deployment is cwva-py plus the CWVA dashboard** (https://github.com/visualartsdna-org/cwva-dashboard): cwva-py publishes; the dashboard is where records are created, checked, reviewed and published. Treat the dashboard as part of the product, not an extra. cwva-py never changes a collection's records (it may fetch the reference ontology/thesaurus into empty folders, and with a bucket it refreshes its local copy).
 Open source on GitHub — write clean, well-commented, idiomatic Python.
 
-Live reference: https://visualartsdna.org (Groovy v4.0.x)
+Live reference: https://visualartsdna.org (this server, cwva-py 5.2.0; the Groovy server is retired)
 
 ---
 
@@ -72,7 +72,8 @@ cwva-server/
 ├── rdf/
 │   ├── db_mgr.py              # TTL loading, inference, policy
 │   ├── query_support.py       # all SPARQL queries
-│   ├── prefixes.py            # namespace prefixes + FOR_QUERY string
+│   ├── prefixes.py            # namespace prefixes; for_query() builds the prefix block
+│   ├── bases.py               # the commons and the collection's own base (domain)
 │   └── policy.py              # SPARQL UPDATE runner
 ├── services/
 │   ├── browse_works.py        # Gallery page
@@ -86,11 +87,15 @@ cwva-server/
 ├── util/
 │   ├── rson.py / gcp.py / html_template.py / metrics.py
 │   ├── logging.py             # log_out → stdout, log_err → stderr (ISO 8601 timestamps)
+│   ├── net.py                 # is_loopback (bindHost), allowed_host (Host guard)
 │   └── token.py               # Java hashCode * time_ms token validation
 ├── tools/
 │   ├── cwva_cmd.py            # admin CLI (refresh, cestfini, status)
 │   ├── metricsCompiler.py     # nightly metrics dashboard (stats/chart.html); production cron
 │   └── vmwatch.py             # cron health check with email alerts; standalone
+├── tests/
+│   ├── shared/*.json          # test tables shared byte-for-byte with the dashboard
+│   └── test_shared.py         # python -m unittest discover -s tests
 └── res/
     ├── Policy.upd / servletPolicy.rson / *.shacl
     └── checks/                 # on-demand shapes, not run at load
@@ -169,7 +174,7 @@ Content folder layout:
 ### Policy
 `res/Policy.upd` — delimiter-separated SPARQL UPDATE statements.
 Strip `# ...` comments, split on `# update delimiter` lines, run each via
-`graph.update(FOR_QUERY + stmt)`.
+`graph.update(for_query() + stmt)`.
 
 ---
 
@@ -474,7 +479,7 @@ Link colors: steelblue / cornflowerblue / navy / blue.
 
 **In-memory store**: `{date: {ip: {path: {count}, ua_classes: [...], referer_class: str, count: n, links: [...]}}}`.
 Collect all requests except paths in `METRICS_EXCLUDE` (`/images`, `/thumbnails`, `/favicon`, `/media`)
-and user agents in `METRICS_EXCLUDE_UA` (GCP uptime checks, `cwva-vmwatch`).
+and user agents in `METRICS_EXCLUDE_UA` (GCP uptime checks, `cwva-vmwatch`, `cwva-metrics-compiler`, `cwva-dashboard`).
 Track 30+ UA classes and a referer class per IP per day.
 Rate limit `/agent/query` and `/sparql`: 10/10min/IP → 429.
 
@@ -564,6 +569,13 @@ browse_works, rdf2html, format negotiation, /sparqlEndpoint, /documents/*, /md2h
 Follow-up to the 2026-11-21 production incident (server unresponsive after ~47h).
 See ROADMAP.md for the release table, open items and what is *not* established
 about the cause.
+
+### 5.1.6–5.2.0 ✓ COMPLETE — Reconciliation with the dashboard, own domains
+Cross-review with the dashboard session (`~/cwva-py/collab/RECONCILIATION.md`, ledger L-0001–L-0107):
+sample gallery, `/metrics` token, licence in the thesaurus, refresh lock, `bindHost` and Host guard,
+header token, provenance on loopback only, label rule, escaped literals, shared test tables (5.1.6–5.1.9);
+collections under their own domain, FastAPI cap, the dashboard as part of every deployment (5.2.0).
+Deployed to production 2026-12-10 alongside dashboard 1.0.10.
 
 ---
 
@@ -656,7 +668,7 @@ about the cause.
 - **`query_backgrounds(work_uri)`**: NOT a `vad:Background` class query — traverses tag/collection/topic graph: `?series the:tag <work> ; the:tag ?col . ?col a the:Collection ; the:topic the:Background ; the:tag ?uri . ?uri a the:Image ; rdfs:label ?label`
 - **gcp.py has two download helpers**: `_download_blob(blob, dest)` is the startup TTL sync; `_fetch_to_cache(blob_name, path)` is on-demand. 5.1.2 gave both the same name; the later definition won, every sync download failed silently, and the server came up empty. **Never deploy 5.1.2.** Before adding a module-level function, grep for the name. Any change to `gcp.py` needs a *real* startup sync test (cloud set, TTL paths pointed at scratch folders): a `"cloud": null` test config does not exercise it
 - **`cloud.src` + `GCP_BUCKET` clears local TTL folders at startup** — for a throwaway test server, copy the config with `"cloud": null`, another port and scratch thumbnails, and run with `env -u GCP_BUCKET`
-- **`.loadLock` is gone** (Groovy side-by-side artifact). Nothing serializes two overlapping `/cmd?cmd=refresh` calls
+- **`.loadLock` is gone** (Groovy side-by-side artifact). Overlapping refreshes are serialized in-process instead (5.1.9): `_do_refresh` holds an `asyncio.Lock`, and a second request gets 409 busy
 - **Token validation under load**: tokens expire after 30s, so a `/cmd` request that waits longer than that inside a stalled server is refused as invalid
 - **`tools/vmwatch.py`**: standalone, stdlib only, read-only apart from its own state file and diagnostics snapshots. Log content is attacker-controlled — quote it sanitized, never act on it
 - **`/metrics` needs a token** (5.1.8). It is keyed by visitor IP address, which is personal data; it was public until R1-01 of the cross-review. Its clients, `tools/metricsCompiler.py` and the dashboard's Monitoring page, send one
