@@ -17,8 +17,8 @@ Ideas and future directions. Not commitments — priorities will shift.
 
 ## v5.1 — RELEASED
 
-5.1.0 was the feature release, tagged `v5.1.0`; current is **5.2.0**. See
-"Maintenance releases" below for 5.1.1–5.1.9, and v5.2 for 5.2.0.
+5.1.0 was the feature release, tagged `v5.1.0`; current is **5.2.1**. See
+"Maintenance releases" below for 5.1.1–5.1.9, and v5.2 for 5.2.0–5.2.1.
 
 The feature cycle is documented in **[V5.1PLAN.md](V5.1PLAN.md)** — full design
 notes, decisions and verification for each item:
@@ -128,6 +128,12 @@ the domain are reported. Tokens only in the `X-CWVA-Token` header. The documenta
 presents the CWVA dashboard as part of every deployment. Agreed with the dashboard in
 collab/RECONCILIATION.md; tested on an own-domain collection and, for the reference
 collection, byte-identical with 5.1.9.
+
+**5.2.1:** superseded records. A detail page whose subject carries `owl:deprecated true`
+or any `dct:isReplacedBy` opens with a notice: the record is deprecated, its
+`skos:historyNote`s, and a link to each replacement (label, CURI fallback). Nothing is
+hidden and no listing changes. Written by the dashboard's Supersede Entity (1.0.11);
+agreed in ledger L-0108–L-0113.
 
 Next in this line: concepts under a collection's own domain (design session first,
 with the dashboard's minting, annotation and tagging); the dashboard's action for

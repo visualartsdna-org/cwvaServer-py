@@ -95,6 +95,27 @@ def table_head(header1: str, header2: str = None) -> str:
 TABLE_TAIL = "</tbody></table></div>\n"
 
 
+def deprecated_notice(notes: list, links: list) -> str:
+    """Return the notice shown at the top of a deprecated (superseded) record.
+
+    notes — history notes, already escaped HTML.
+    links — replacement anchors (or plain escaped text), already built.
+
+    The record is not hidden: this only tells the visitor it is out of date and,
+    when a replacement exists, how to get there.
+    """
+    parts = ['<div class="deprecated-notice" role="note" style="margin:0.5em 0 1em;'
+             'padding:0.6em 1em;border-left:5px solid #b45309;background:#fef3c7;'
+             'color:#1f2937;border-radius:4px;">\n',
+             '  <strong>This record is deprecated.</strong>\n']
+    for note in notes:
+        parts.append(f'  <div style="margin-top:0.35em;">{note}</div>\n')
+    if links:
+        parts.append(f'  <div style="margin-top:0.35em;">Replaced by: {", ".join(links)}</div>\n')
+    parts.append('</div>\n')
+    return "".join(parts)
+
+
 def ai_notice() -> str:
     """Return the AI-generated-content disclosure block.
 

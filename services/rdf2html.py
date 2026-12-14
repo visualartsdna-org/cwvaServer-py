@@ -7,13 +7,13 @@ import html as html_mod
 from urllib.parse import urlparse
 
 from rdflib import URIRef, BNode, Literal
-from rdflib.namespace import RDF, RDFS, SKOS, OWL
+from rdflib.namespace import DCTERMS, RDF, RDFS, SKOS, OWL
 
 from rdf.prefixes import VAD, THE, SCHEMA
 from rdf.bases import is_internal, to_path, work_ns
 from rdf.query_support import QuerySupport, detail_iri, sparql_select
 from server import Server
-from util.html_template import ai_notice, head, table_head, TABLE_TAIL, tail
+from util.html_template import ai_notice, deprecated_notice, head, table_head, TABLE_TAIL, tail
 
 # Rendering rule for owl:ObjectProperty values:
 #
@@ -479,6 +479,56 @@ def _render_tags(tags: list, qs: QuerySupport, ns_map: dict, host: str) -> str:
 # Public entry point
 # ---------------------------------------------------------------------------
 
+def _is_true(val) -> bool:
+    """True for an RDF literal meaning boolean true ("true"^^xsd:boolean, "true", "1")."""
+    return isinstance(val, Literal) and str(val).strip().lower() in ("true", "1")
+
+
+def _deprecation(subject, graph, qs: QuerySupport, ns_map: dict) -> str:
+    """Return the deprecation notice for subject, or "" when it is current.
+
+    A record is superseded, not deleted: the dashboard writes, on the old record,
+
+        owl:deprecated true ; dct:isReplacedBy <new> ; skos:historyNote "..." .
+
+    (ledger L-0108..L-0110).  The page still renders in full; the notice at the
+    top says the record is deprecated, quotes any history note, and links each
+    replacement so a visitor arriving from an old link can get to the current
+    record.  dct:isReplacedBy alone also counts as deprecated.  Type-independent:
+    works, entities, profiles, concepts and model terms are treated alike.
+
+    Reads only the page's own CONSTRUCT graph; replacement labels come from one
+    batched query_labels() call (discrete-anchor rule: label, CURI fallback).
+    """
+    deprecated = any(_is_true(v) for v in graph.objects(subject, OWL.deprecated))
+    replacements = sorted(
+        str(o) for o in graph.objects(subject, DCTERMS.isReplacedBy)
+        if isinstance(o, URIRef)
+    )
+    if not (deprecated or replacements):
+        return ""
+
+    notes = sorted(
+        html_mod.escape(html_mod.unescape(str(v))).replace("\n", "<br/>")
+        for v in graph.objects(subject, SKOS.historyNote)
+        if isinstance(v, Literal)
+    )
+
+    labels = {str(k): v for k, v in qs.query_labels(replacements).items()} if replacements else {}
+    links = []
+    for uri in replacements:
+        text = html_mod.escape(_label_or(uri, labels, _to_curi(uri, ns_map)))
+        href = _href(uri)
+        # Only link http(s) or root-relative targets; anything else (e.g. a
+        # javascript: IRI) is shown as text, never as a live link.
+        if href.startswith("/") or urlparse(href).scheme in ("http", "https"):
+            links.append(f'<a href="{html_mod.escape(href, quote=True)}">{text}</a>')
+        else:
+            links.append(text)
+
+    return deprecated_notice(notes, links)
+
+
 def process(srv: Server, ns: str, guid: str, host: str, is_mobile: bool) -> str:
     """Build and return the full HTML for a browser/detail page."""
     graph = srv.dbm.rdfs
@@ -503,6 +553,11 @@ def process(srv: Server, ns: str, guid: str, host: str, is_mobile: bool) -> str:
     # Property labels (first column) — slightly smaller and italic
     html += '<style>td:first-child { font-size: 0.85em; font-style: italic; }</style>\n'
     html += f'<h3 id="title">About: {html_mod.escape(display_name)}</h3>\n'
+
+    # Superseded / deprecated record: notice above the table (L-0108..L-0110).
+    subject = URIRef(uri_str)
+    html += _deprecation(subject, main_g, qs, nm)
+
     html += table_head("Property", "Value")
 
     # @id row — display as CURI, link to full URI
@@ -510,7 +565,6 @@ def process(srv: Server, ns: str, guid: str, host: str, is_mobile: bool) -> str:
     html += f'<tr><td>@id</td><td><a href="{uri_path}">{html_mod.escape(curi)}</a></td></tr>\n'
 
     # All property rows
-    subject = URIRef(uri_str)
     html += "".join(_build_rows(subject, main_g, qs, nm, host))
 
     html += TABLE_TAIL

@@ -286,6 +286,13 @@ point at). Never call `query_label()` per value — that is N queries per page.
 | URI (general) | root-relative linked short name |
 | Literal | plain text, `\n`→`<br>` |
 
+**Deprecation notice (5.2.1)**: `_deprecation()` puts a notice under the title when the
+subject has `owl:deprecated true` or any `dct:isReplacedBy`: "This record is
+deprecated.", every `skos:historyNote`, and "Replaced by:" links (label, CURI fallback;
+only http(s)/internal IRIs are linked). Type-independent; read from the page's own
+CONSTRUCT graph. Records are superseded, never hidden — the dashboard's Supersede Entity
+writes the triples (ledger L-0108–L-0113).
+
 **Namespace note**: `mdDocument`, `pdfDocument`, `tag` are `the:` not `vad:`.
 
 ---
