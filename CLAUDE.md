@@ -10,7 +10,7 @@ Production: GCP Debian VM. Development: Linux (WSL or native).
 **A CWVA deployment is cwva-py plus the CWVA dashboard** (https://github.com/visualartsdna-org/cwva-dashboard): cwva-py publishes; the dashboard is where records are created, checked, reviewed and published. Treat the dashboard as part of the product, not an extra. cwva-py never changes a collection's records (it may fetch the reference ontology/thesaurus into empty folders, and with a bucket it refreshes its local copy).
 Open source on GitHub — write clean, well-commented, idiomatic Python.
 
-Live reference: https://visualartsdna.org (this server, cwva-py 5.2.0; the Groovy server is retired)
+Live reference: https://visualartsdna.org (this server, cwva-py 5.2.1; the Groovy server is retired)
 
 ---
 
@@ -582,7 +582,7 @@ Cross-review with the dashboard session (`~/cwva-py/collab/RECONCILIATION.md`, l
 sample gallery, `/metrics` token, licence in the thesaurus, refresh lock, `bindHost` and Host guard,
 header token, provenance on loopback only, label rule, escaped literals, shared test tables (5.1.6–5.1.9);
 collections under their own domain, FastAPI cap, the dashboard as part of every deployment (5.2.0).
-Deployed to production 2026-12-10 alongside dashboard 1.0.10.
+Deployed to production 2026-12-10 alongside dashboard 1.0.10. 5.2.1 (deprecation notice, ledger L-0108–L-0115) deployed 2026-12-14.
 
 ---
 
