@@ -338,7 +338,7 @@ via `?format=` or `Accept` header: `ttl`, `rdf/xml`, `n-triples`, `n3`, `jsonld`
 | `GET /metrics` | Token-validated JSON dump of in-memory request metrics (keyed by visitor IP, so not public) |
 | `GET /metricTables` | Metrics dashboard HTML (served from GCS `stats/chart.html`) |
 | `GET /explore/graph-data` | Cytoscape node/edge JSON for Explore page |
-| `GET /md2html?doc={url}` | Fetch a Markdown URL and return it as HTML |
+| `GET /md2html?doc={iri}` | Render a Markdown document from its own address (this collection's or visualartsdna.org's), with raw HTML escaped; the page shows the document's IRI |
 | `POST /agent/query` | Proxy to `agentUrl`; rate-limited 10 req/10 min/IP |
 | `GET /refresh` | 403 — use `/cmd?cmd=refresh` |
 | `GET /cestfini` | 403 — use `/cmd?cmd=cestfini` |

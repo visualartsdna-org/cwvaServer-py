@@ -7,10 +7,13 @@
   documents (``work/``, ``images/``, ``documents/``). For the reference
   collection the two are the same.
 
-Both are internal: links to either stay on this site. Concepts stay in the
-commons namespace in 5.2.0, whatever the domain (Rick, REC_REV.md RS-21);
-moving them is a later release, together with the dashboard's minting,
-annotation and tagging.
+Only the OWN base is internal (Rick, ledger L-0124). On the reference site the
+two bases are the same, so everything stays local. On a collection under its
+own domain, every commons IRI (concepts, model terms, works, images,
+documents) is external: shown in full and linked to visualartsdna.org itself,
+which serves it. A page address names exactly one IRI, and back (L-0120):
+`to_path()` and `detail_iri()` in rdf/query_support.py are inverses, with no
+fallback from one base to the other.
 
 ``configure()`` is called once, from ``Server.__init__``, before anything
 builds a query. Everything that needs a base asks this module at use, never
@@ -78,10 +81,6 @@ def work_ns() -> Namespace:
     return Namespace(f"{_own}/work/")
 
 
-def commons_work_ns() -> Namespace:
-    return Namespace(f"{COMMONS}/work/")
-
-
 def _site(uri: str):
     """(host, port) of an http(s) URI, scheme-insensitive, or None."""
     try:
@@ -94,20 +93,20 @@ def _site(uri: str):
 
 
 def is_internal(uri) -> bool:
-    """True for an address under the commons or under the collection's own base.
+    """True for an address under the collection's own base, and nothing else.
 
     Compares the parsed host and port, never a substring: until 5.2.0 any URI
     merely CONTAINING "visualartsdna.org" counted, including
     http://example.com/?x=visualartsdna.org.
+
+    Until 5.2.2 the commons counted as internal on every site, so on a
+    collection with its own domain <domain>/images/blue.jpg and
+    http://visualartsdna.org/images/blue.jpg both became /images/blue.jpg:
+    two IRIs behind one address. Now a commons IRI is internal only where the
+    commons IS the own base (the reference site).
     """
     site = _site(uri)
-    if site is None:
-        return False
-    host, port = site
-    if host == _COMMONS_HOST and port is None:
-        return True
-    own_site = _site(_own)
-    return own_site is not None and site == own_site
+    return site is not None and site == _site(_own)
 
 
 def to_path(uri) -> str:
@@ -121,25 +120,6 @@ def rehost(uri: str, host: str) -> str:
         return uri
     p = urlparse(str(uri))
     return host.rstrip("/") + p.path + (f"?{p.query}" if p.query else "")
-
-
-def resolve_work(local: str, instances: Graph | None) -> URIRef:
-    """The IRI for /work/{local}: the collection's own record, else the commons'.
-
-    Existence is decided in the NON-inferred instances store. The inferred store
-    types every IRI that is merely mentioned as rdfs:Resource, so a stray
-    reference would pass for a record (cross-review objection A). With neither
-    present, the collection's own IRI.
-    """
-    mine = URIRef(str(work_ns()) + local)
-    if instances is None or _own == COMMONS:
-        return mine
-    if (mine, None, None) in instances:
-        return mine
-    shared = URIRef(str(commons_work_ns()) + local)
-    if (shared, None, None) in instances:
-        return shared
-    return mine
 
 
 def own_work_count(instances: Graph) -> tuple[int, int]:

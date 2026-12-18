@@ -9,8 +9,8 @@ from urllib.parse import urlparse
 from rdflib import URIRef, BNode, Literal
 from rdflib.namespace import DCTERMS, RDF, RDFS, SKOS, OWL
 
-from rdf.prefixes import VAD, THE, SCHEMA
-from rdf.bases import is_internal, to_path, work_ns
+from rdf.prefixes import OPS, SCHEMA, THE, TKO, VAD
+from rdf.bases import to_path, work_ns
 from rdf.query_support import QuerySupport, detail_iri, sparql_select
 from server import Server
 from util.html_template import ai_notice, deprecated_notice, head, table_head, TABLE_TAIL, tail
@@ -42,7 +42,7 @@ def _ns_map(graph):
     m = dict(graph.namespaces())
     preferred = [("vad", VAD), ("work", work_ns()), ("the", THE),
                  ("schema", SCHEMA), ("skos", SKOS), ("rdf", RDF),
-                 ("rdfs", RDFS), ("owl", OWL)]
+                 ("rdfs", RDFS), ("owl", OWL), ("ops", OPS), ("tko", TKO)]
     preferred_ns_strs = {str(ns) for _, ns in preferred}
     # Remove any graph-registered prefix that collides with a preferred namespace
     for pfx in [p for p, n in m.items() if str(n) in preferred_ns_strs]:
@@ -128,19 +128,6 @@ def _fetch_prop_labels(preds: list, qs: QuerySupport) -> dict:
 # ---------------------------------------------------------------------------
 
 _VIDEO_SUFFIXES = (".mp4", ".webm", ".m4v", ".mov", ".ogv")
-
-
-def _media_href(uri: str) -> str:
-    """Root-relative /media path for a locally hosted video; external URLs pass through.
-
-    Routed to /media regardless of the folder in the URI, because /images and
-    /thumbnails cannot serve video: no Range support, and the image handler
-    reads the whole file into memory.  The /media handler falls back to a
-    filename-only search, so the basename is enough.
-    """
-    if not is_internal(uri):
-        return uri
-    return "/media/" + urlparse(uri).path.split("/")[-1]
 
 
 def _do_video(src: str, caption: str = "") -> str:
@@ -302,18 +289,24 @@ def _render_pred(pred: URIRef, values: list,
             else _label_or(str(v), obj_labels, _short(v, ns_map)).lower()
         )
 
-    # the:mdDocument: /md2html?doc=<absolute-url>; label when the object carries
-    # one, else the filename
+    # the:mdDocument: /md2html?doc=<the document's own IRI>, so the viewer shows
+    # the markdown of the link chosen and names it.  Until 5.2.2 the doc= value
+    # was rehosted, so the page never showed the document's true address.  A
+    # document the viewer may not fetch (outside this collection and the
+    # commons) is linked at its own address instead.  Label when the object
+    # carries one, else the filename.
     if pred_s == str(THE.mdDocument):
         from urllib.parse import urlencode
+        from servlet_base import md2html_may_fetch
         uris = [str(v) for v in values if not isinstance(v, BNode)]
         links = []
         for u in uris:
-            doc_url = Server.rehost(u)          # absolute URL for the service to fetch
             filename = urlparse(u).path.split("/")[-1]
-            text = _label_or(u, obj_labels, filename)
-            qs_str = urlencode({"doc": doc_url})
-            links.append(f'<a href="/md2html?{qs_str}">{html_mod.escape(text)}</a>')
+            text = html_mod.escape(_label_or(u, obj_labels, filename))
+            if md2html_may_fetch(u):
+                links.append(f'<a href="/md2html?{urlencode({"doc": u})}">{text}</a>')
+            else:
+                links.append(f'<a href="{html_mod.escape(u, quote=True)}">{text}</a>')
         return ", ".join(links)
 
     # NB: skos:member on a Collection never reaches here — _build_rows()
@@ -383,7 +376,7 @@ def _build_rows(subject, graph, qs: QuerySupport, ns_map: dict, host: str) -> li
             for v in values:
                 src, caption = _resolve_video(v, graph, qs)
                 if src:
-                    players.append(_do_video(_media_href(src), caption))
+                    players.append(_do_video(_href(src), caption))
             if players:
                 rows.append(f'<tr><td>{display}</td>'
                             f'<td>{"".join(players)}</td></tr>\n')
@@ -538,14 +531,11 @@ def process(srv: Server, ns: str, guid: str, host: str, is_mobile: bool) -> str:
     label    = result["label"]
     main_g   = result[f"{ns}:{guid}"]
 
-    # Route keys use full words; display uses preferred short prefixes
-    _DISPLAY_PFX = {"work": "work", "model": "vad", "thesaurus": "the"}
+    nm = _ns_map(main_g)
 
     uri_str   = str(detail_iri(ns, guid))
-    uri_short = f"{_DISPLAY_PFX.get(ns, ns)}:{guid}"
+    uri_short = _to_curi(uri_str, nm)
     uri_path  = _href(uri_str)
-
-    nm = _ns_map(main_g)
 
     display_name = label if label else uri_short
 

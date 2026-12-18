@@ -1,11 +1,17 @@
 """About page — port of About.groovy."""
 
+from rdf.bases import to_path
+from rdf.prefixes import THE
 from util.html_template import head, tail
 
 
 def get(srv) -> str:
     cfg = srv.cfg
     host = cfg["host"]
+
+    # the:OperationalCollection is a commons term: a local page on the reference
+    # site, a link to visualartsdna.org on a collection with its own domain.
+    system_docs = to_path(str(THE.OperationalCollection))
 
     return head(host, server=srv) + """
 <style>
@@ -193,7 +199,7 @@ via the LODE server
 <p/>
 <a href="/html/references.html">References</a>
 <p/>
-<a href="/thesaurus/OperationalCollection">System Documentation</a>
+<a href="__SYSTEM_DOCS__">System Documentation</a>
 <p/>
 <p/>
-""" + tail()
+""".replace("__SYSTEM_DOCS__", system_docs) + tail()

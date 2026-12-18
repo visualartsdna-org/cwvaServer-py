@@ -1,10 +1,11 @@
 """Gallery page — port of BrowseWorks.groovy."""
 
 import html as html_mod
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode
 
 from rdflib import Literal
 
+from rdf.bases import to_path
 from server import Server
 from rdf.query_support import sparql_select
 from util.html_template import head, tail
@@ -18,6 +19,23 @@ _WELCOME_DEFAULT = (
     "and grew into an evolving ontology documenting each piece. "
     "The model lives in the background. The gallery invites you to enjoy the artwork directly."
 )
+
+
+def _thumbnail_src(image_iri: str) -> str:
+    """The gallery's <img src> for a work's image.
+
+    A thumbnail is this server's own derived copy, so it exists only for an
+    image of this collection (/images/x -> /thumbnails/x). Any other image
+    (a commons one on a collection with its own domain) is shown at its own
+    address. Until 5.2.2 this replaced "/images/" inside whatever URL it was
+    given, and the gallery then kept only the path, so an external image
+    became a local path that named something else.
+    """
+    path = to_path(image_iri)
+    if path.startswith("/images/"):
+        return "/thumbnails/" + path[len("/images/"):]
+    return path
+
 
 
 def build_page(srv: Server, order: str, artist: str, offset: int,
@@ -73,9 +91,7 @@ def build_page(srv: Server, order: str, artist: str, offset: int,
     """)
 
     for row in rows:
-        row["uri"] = Server.rehost(row["uri"])
-        row["image"] = Server.rehost(row["image"])
-        row["thumb"] = row["image"].replace("/images/", "/thumbnails/", 1)
+        row["thumb"] = _thumbnail_src(row["image"])
 
     # Pagination page list
     pages = []
@@ -215,8 +231,8 @@ def _gallery_js(rows: list) -> str:
         # Use root-relative paths so the browser resolves against whatever origin
         # it used to load the page — avoids WSL2 localhost forwarding failures
         # with parallel sub-resource requests.
-        uri    = urlparse(row["uri"]).path
-        thumb  = urlparse(row.get("thumb") or row["image"]).path
+        uri    = to_path(row["uri"])
+        thumb  = row.get("thumb") or to_path(row["image"])
         label  = html_mod.escape(row.get("label", ""))
         artist = html_mod.escape(row.get("artist", ""))
         site   = row.get("site", "")

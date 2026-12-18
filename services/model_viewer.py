@@ -16,8 +16,8 @@ def _remove_protocol(url: str) -> str:
 
 
 def _work_uri(work_curi: str) -> str:
-    """The work named by ?work=: `work:<id>` (the collection's own record, else the
-    commons', via the shared resolver) or a full http(s) IRI. "" for anything else.
+    """The work named by ?work=: `work:<id>` (the collection's own record: `work:`
+    is the own base, with no fallback) or a full http(s) IRI. "" for anything else.
 
     The value is interpolated into SPARQL as <...>, so it is validated: until
     5.2.0 any string was accepted here, and `work:` always expanded to

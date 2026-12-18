@@ -10,6 +10,16 @@ Production: GCP Debian VM. Development: Linux (WSL or native).
 **A CWVA deployment is cwva-py plus the CWVA dashboard** (https://github.com/visualartsdna-org/cwva-dashboard): cwva-py publishes; the dashboard is where records are created, checked, reviewed and published. Treat the dashboard as part of the product, not an extra. cwva-py never changes a collection's records (it may fetch the reference ontology/thesaurus into empty folders, and with a bucket it refreshes its local copy).
 Open source on GitHub — write clean, well-commented, idiomatic Python.
 
+## Law: Linked Data and RDF govern
+
+**cwva-py follows Linked Data and RDF expectations in all its behaviour: how it stores, changes and presents data.** Any exception, however reasonable it seems, needs Rick's approval (2026-12-18, ledger L-0129). Record an approved exception in a comment where the code is, with the date and where it was approved. The same law governs the dashboard. In practice:
+
+- **An IRI is an identity.** Two different IRIs are two different resources, even when their file names or local names match. Never shorten, rewrite or search for one by a part of it.
+- **A link opens the resource it names, at its own address.** Only the collection's own base is shown root-relative (host mapping: data speaks domain, servers speak host). Every other IRI, the commons included on a collection with its own domain, is shown in full and links to itself.
+- **A page address names exactly one IRI, and back.** `bases.to_path()` and `query_support.detail_iri()` are inverses. No fallback from one base to another; a path that names nothing here is a 404.
+- **Adding triples where none is stated is ordinary RDF** (open world). `Policy.upd`'s licence and copyright are valid augmentation, approved by Rick (L-0127).
+- **Open items under review** are in the ledger (L-0131). Don't change them without Rick's decision.
+
 Live reference: https://visualartsdna.org (this server, cwva-py 5.2.1; the Groovy server is retired)
 
 ---
@@ -197,8 +207,8 @@ derives its bindings from it, so queries and TTL serialization both pick it up.
 | Path | Handler |
 |---|---|
 | `GET /` `/browseSort` `/browseFilter` | `browse_works()` |
-| `GET /work/{guid}` | `rdf2html()` |
-| `GET /model/{cls}` `/thesaurus/{term}` | `rdf2html()` |
+| `GET /work/{guid}` | `rdf2html()`; names `<own base>/work/<guid>` only, 404 if absent |
+| `GET /model/{cls}` `/thesaurus/{term}` `/operations/{term}` `/takeout/{term}` | `rdf2html()`; each path names `<own base>/<segment>/<x>` only, 404 if this site holds nothing about it (`describes()`) |
 | `GET /model` `/data` `/rdfs` `/vocab` | RDF store, content-negotiated |
 | `GET /vocabTree` | `vocab_tree()` |
 | `GET /agentClient` | `agent_client()` |
@@ -220,7 +230,7 @@ derives its bindings from it, so queries and TTL serialization both pick it up.
 | `GET,POST /sparqlEndpoint` | internal SPARQL → JSON |
 | `GET /explore/graph-data` | graph JSON for Cytoscape |
 | `POST /agent/query` | proxy to agentUrl, rate-limited (10/10min/IP) |
-| `GET /md2html` | fetch `?doc=` URL, convert markdown→HTML |
+| `GET /md2html` | `?doc=<the document's own IRI>`: renders it from its own address (own base via this host, the commons from visualartsdna.org), HTML escaped, IRI shown on the page; other origins 403 |
 | `GET /images/*` `/thumbnails/*` `/documents/*` | on-demand GCP fetch + serve |
 | `GET,HEAD /media/*` | video, streamed with Range support (206/416); on-demand GCP fetch |
 | `GET /favicon.ico` `/favicon.png` | from images folder |
@@ -274,16 +284,16 @@ point at). Never call `query_label()` per value — that is N queries per page.
 |---|---|
 | `rdf:type` | Comma-separated links, labels; also detects `skos:Collection` |
 | `schema:image` | `<img width="500">` in link |
-| `schema:video` | native `<video controls>`; accepts a direct URI **or** a `schema:VideoObject` with `schema:contentUrl` + `rdfs:label` (label → caption beneath the player, **anchored to the video URL**; `schema:name` optional, fallback only) |
+| `schema:video` | native `<video controls>` at the video's own address (`/images/x.mp4` streams with Range from `/images`); accepts a direct URI **or** a `schema:VideoObject` with `schema:contentUrl` + `rdfs:label` (label → caption beneath the player, **anchored to the video URL**; `schema:name` optional, fallback only) |
 | `vad:image3d` | model-viewer widget |
 | `vad:qrcode` | image link width=100 |
-| `the:mdDocument` | `/md2html?doc=<url>`; **filename** as text, not label |
+| `the:mdDocument` | `/md2html?doc=<IRI>` (the true IRI, not rehosted) when the viewer may fetch it, else a direct link; label, else **filename**, as text |
 | `the:pdfDocument` | root-relative link, **filename** as text |
 | `vad:media`, `schema:keywords` | plain text, not anchored |
 | `skos:member` | batch `query_labels()`; one row per member, alphabetical (ORDER BY in SPARQL) |
 | Blank node with `rdfs:label` | inline label in parent row |
 | Blank node without label | recursive sub-rows |
-| URI (general) | root-relative linked short name |
+| URI (general) | linked short name; root-relative for the own base, the full IRI otherwise |
 | Literal | plain text, `\n`→`<br>` |
 
 **Deprecation notice (5.2.1)**: `_deprecation()` puts a notice under the title when the
@@ -598,10 +608,10 @@ Deployed to production 2026-12-10 alongside dashboard 1.0.10. 5.2.1 (deprecation
 | SKOS rules as Python | Jena rule format not portable; 3 rules trivial directly |
 | Images on-demand | Avoids downloading 200+ at startup |
 | Thumbnails ≤700px separate folder | 2× display width; clean eviction |
-| Root-relative URLs everywhere | WSL2 drops parallel absolute localhost requests |
+| Root-relative URLs for the own base | WSL2 drops parallel absolute localhost requests; other IRIs are shown in full (L-0124) |
 | `desc(str(?dt))` for date sort | RDFLib timezone grouping bug; ISO 8601 string sort correct |
 | `let cw;` once in JS | `const` redeclaration in same scope is SyntaxError |
-| `_href()` for all links | Root-relative; absolute localhost → blank pages in WSL2 |
+| `_href()` for all links | Root-relative for the own base (absolute localhost → blank pages in WSL2); every other IRI in full, linking to itself (L-0124) |
 | `query_label()` unions both label predicates | Instances: rdfs:label; concepts: skos:prefLabel |
 | `the:` namespace for mdDocument/pdfDocument/tag | Confirmed from live graph — not `vad:` |
 | Thesaurus uses `rdfs:label` + `skos:inScheme` | Confirmed from TTL files — `skos:prefLabel`/`skos:member` return 0 rows |
@@ -626,10 +636,10 @@ Deployed to production 2026-12-10 alongside dashboard 1.0.10. 5.2.1 (deprecation
 ## Notes for Claude Code
 
 - `rdfs` store is the primary query target for all page rendering
-- All URIs in HTML use `_href(uri)` → root-relative (never absolute localhost)
+- All URIs in HTML use `_href(uri)` → `bases.to_path()`: root-relative for the own base only, every other IRI in full (see the law at the top)
 - `Policy.upd` + `servletPolicy.rson` in `{cfg.dir}/res/`
 - **Editing `metacontent/model/` or `vocab/`**: when `referenceModel` is null and `cloud` is set (the production config), `_clear_gcp_folders()` **deletes those folders** before each load and GCP sync repopulates them — the bucket is the sole source of truth. A local edit is destroyed by the next server start. Ontology changes must be uploaded to `gs://$GCP_BUCKET/ttl/model/…` (and pushed to `cwvaMetacontent`) to persist. Only when `referenceModel` is set are those folders left alone
-- **Video**: `schema:video` → `/media/{file}`, never `/images` (that handler does `read_bytes()` and sends no `Accept-Ranges`, so seeking fails and a large file blows memory). `_media_href()` rewrites any local video URI to `/media/` by basename, so `/images/*.mp4` in data still works. `_build_rows()` intercepts `schema:video` **before** the blank-node split — a `VideoObject` is an unlabelled BNode and would otherwise flatten into recursive sub-rows. `HEAD` is registered explicitly on `/media` (FastAPI does not derive it from GET; players use it to probe length/range support). Native `<video>` only — no video.js. **`schema:video` has `rdfs:range rdfs:Resource`, not `schema:VideoObject`** — RDFS turns a range into an assertion, so the schema.org range would infer every direct-URI video to be a VideoObject, trip `res/video.shacl`, and publish a false triple saying a `.mp4` URL is a VideoObject. Both authoring forms are supported on purpose. **`schema:VideoObject` always carries `rdfs:label`** (the caption); `schema:name` is optional schema.org interop and only a caption fallback. Enforced by `res/video.shacl` (SHACL Core, runs at load). `res/checks/labels.shacl` excludes `schema:video` — a player is not a discretely anchored link — which is why the label requirement is stated in `video.shacl` instead
+- **Video**: `schema:video` is played from its own address. Video is always streamed with Range support (`_serve_video()`, 206/416, HEAD), whether it is requested at `/images/*.mp4` (where the data's videos live) or `/media/*`; never `read_bytes()`. Until 5.2.2 the page rewrote local video to `/media/<basename>`, hiding the true address. `_build_rows()` intercepts `schema:video` **before** the blank-node split — a `VideoObject` is an unlabelled BNode and would otherwise flatten into recursive sub-rows. `HEAD` is registered explicitly on `/media` (FastAPI does not derive it from GET; players use it to probe length/range support). Native `<video>` only — no video.js. **`schema:video` has `rdfs:range rdfs:Resource`, not `schema:VideoObject`** — RDFS turns a range into an assertion, so the schema.org range would infer every direct-URI video to be a VideoObject, trip `res/video.shacl`, and publish a false triple saying a `.mp4` URL is a VideoObject. Both authoring forms are supported on purpose. **`schema:VideoObject` always carries `rdfs:label`** (the caption); `schema:name` is optional schema.org interop and only a caption fallback. Enforced by `res/video.shacl` (SHACL Core, runs at load). `res/checks/labels.shacl` excludes `schema:video` — a player is not a discretely anchored link — which is why the label requirement is stated in `video.shacl` instead
 - **AI notice**: `ai_notice()` in `util/html_template.py`, emitted by `rdf2html.process()` when the displayed subject is typed `the:AI` — above the footer, dark chip (the EU label ships white, invisible on the white page otherwise). Configurable via `aiNoticeText` / `aiNoticeIcon`; either set to `""` disables that part. Deliberately **not** shown on work pages that link a criticism: the link direction is criticism → work, so a work page never displays the criticism anyway
 - **`static/`**: project assets shipped in the code repo, mounted at `/static`. Distinct from `cfg.images` (user content, gitignored, GCP-synced). Compliance and UI assets belong here so a fresh clone renders them without depending on synced content
 - **SHACL**: `_validate()` runs every `res/*.shacl` at load, log-only, never aborts
@@ -637,8 +647,8 @@ Deployed to production 2026-12-10 alongside dashboard 1.0.10. 5.2.1 (deprecation
 - **Explore data-viz GUIDs are hardcoded**: `explore.py::_VIZ_GUIDS` pins three work GUIDs and reads their **`schema:image`** for `<model-viewer src>`. Those three carry `.glb` in `schema:image` (where `vad:image3d` belongs) — an operational experiment, expected to change or go away. Moving the values is therefore *not* data-only: `_load_viz_items()` must change with them, and `vad:image3d`'s `rdfs:domain vad:CreativeWork` would infer those entities to be CreativeWorks
 - **Format handling never reads the RDF**: `vad:fileFormat` is display-only — zero occurrences in the codebase. What files are served is decided by extension (`IMAGE_SUFFIXES`, `VIDEO_SUFFIXES`), `Content-Type` by `mimetypes.guess_type()`, and rendering by *predicate* identity (`schema:image`, `vad:image3d`, `schema:video`, `the:mdDocument`). `?format=`/`FORMAT_MIME` is RDF serialization negotiation, unrelated. A format in neither suffix set (e.g. `.blend`) is servable only from `/documents/`, which has no whitelist
 - **Detail-route identifiers**: `/work/{guid}`, `/model/{cls}`, `/thesaurus/{term}` interpolate the path segment into a SPARQL `CONSTRUCT` as `<ns+name>`. `_valid_local_name()` in `query_support.py` rejects anything carrying whitespace, `<>"{}|^`\` or control chars, and `_rdf2html_stub()` turns that into a **404**. Without it a tab-prefixed but otherwise valid GUID raised a pyparsing `ParseException` that escaped as a 500 — 88 occurrences in six weeks of production logs
-- **`/md2html` origin allowlist**: fetches only from this deployment's own origins (`host`, `domain`, `referenceModel`), compared on **host and port**. Host alone is insufficient — on a dev config of `localhost:8080` it would also permit `localhost:8090`, the agent. Unrestricted, the endpoint is an open proxy and an XSS vector: `mistune.html()` passes raw HTML through, so a remote markdown file containing `<script>` executes on this origin
-- **Thumbnails without a bucket**: `serve_thumbnail` resizes from the local image (`_find_local_image()`: direct path, then filename-only search) via `gcp.make_thumbnail()`; the bucket is consulted only when the image is not on disk. Before this, `GCP_BUCKET` unset meant every thumbnail 404d — a `"cloud": null` deployment and the dashboard viewer had galleries with no thumbnails
+- **`/md2html` origin allowlist**: renders only documents from this deployment's own origins and the commons (`host`, `domain`, `referenceModel`, `http://visualartsdna.org`), compared on **host and port**. Host alone is insufficient — on a dev config of `localhost:8080` it would also permit `localhost:8090`, the agent. Unrestricted, the endpoint is an open proxy. The markdown is rendered with **raw HTML escaped** (`mistune.create_markdown(escape=True, …)`, mistune.html's plugins; Rick, 2026-12-18), so a document's markup never runs on this origin. A document from anywhere else is linked at its own address instead (`md2html_may_fetch()`)
+- **Thumbnails without a bucket**: `serve_thumbnail` resizes from the local image (`_find_local_image()`: the exact path only — the filename-only search was removed in 5.2.2, because it answered one IRI with another resource's file) via `gcp.make_thumbnail()`; the bucket is consulted only when the image is not on disk. Before this, `GCP_BUCKET` unset meant every thumbnail 404d — a `"cloud": null` deployment and the dashboard viewer had galleries with no thumbnails
 - **Path containment**: `/images`, `/thumbnails`, `/documents` and `/media` all refuse a path that resolves outside their folder (`_escapes()` in `servlet_base.py`, 403). Uvicorn decodes `%2E%2E` into `..` before routing, so `{filename:path}` receives it intact. `/documents` matters most: it has no suffix whitelist, so before the check `/documents/%2E%2E/%2E%2E/.secrets.rson` returned the `/cmd` token secret. An unset or empty folder setting is refused too (403), because `Path("").resolve()` is the working directory, and a checkout-sized "folder" contains nothing. Any new file-serving route needs the same check
 - **HEAD**: FastAPI does not derive HEAD from GET. `build_app()` adds HEAD to every `APIRoute` that has GET, after registration — otherwise uptime monitors and crawlers get 405, including on `/`
 - **`res/checks/`**: on-demand integrity shapes, deliberately **outside** the `res/*.shacl` glob so nothing runs them at load. `res/checks/labels.shacl` reports object-property values with no label — a **model/vocabulary** check (all 32 results on the reference dataset were `model/` or `thesaurus/` terms; no `work/` instances), destined for the dashboard as a post-modification check. Two requirements for any runner: pass **`advanced=True`** (it uses a SPARQL target; without advanced mode pyshacl reports "conforms" with zero results rather than erroring — it silently checks nothing), and run it against the **inferred `rdfs` store** (the `data` store has no `owl:ObjectProperty` declarations, so it yields zero targets). Costs ~13–15s, which is why it is not in the load path
@@ -685,4 +695,4 @@ Deployed to production 2026-12-10 alongside dashboard 1.0.10. 5.2.1 (deprecation
 - **Labels**: one rule shared with the dashboard (`tests/shared/label.json`, in `works`/`entity`/`skos.shacl`); `rdf2html._render_one` shows EVERY literal as text: `html.escape(html.unescape(text))`, so entities such as `&copy;` still display as characters and no literal is ever read as markup. Do not reintroduce unescaped literal output
 - **Shared test tables** `tests/shared/*.json` are byte-identical with the dashboard's. `python -m unittest discover -s tests` runs them; a change needs both repos, new pins and a ledger entry
 - **Loopback Host guard**: when `bindHost` is a loopback address, `servlet.LoopbackHostGuard` (outermost ASGI layer) refuses with 421 any request whose `Host` is not `localhost`, `127.0.0.1` or `[::1]` with the port (`util/net.allowed_host`, `tests/shared/host.json`). Defeats DNS rebinding, which would otherwise let another site READ the view's pages (provenance). `localhost` is allowed as a Host name but never as a `bindHost` value
-- **Two bases (5.2.0, `rdf/bases.py`)**: the commons `http://visualartsdna.org` (`model/`, `thesaurus/`, `operations/`, `takeout/`) and the collection's own base, the `domain` setting (`work/`, `images/`, `documents/`). Concepts stay in the commons namespace until the concept design session. Ask `bases` at use, never copy at import: `is_internal()`/`to_path()` (parsed host and port — never `"visualartsdna.org" in uri`), `rehost()`, `work_ns()`, and `resolve_work()`, which looks in the non-inferred `instances` store, own base first, then the commons. Queries start with `rdf.prefixes.for_query()` (`work:` = own base); `FOR_QUERY` is the commons block. Detail routes resolve through `query_support.detail_iri()` only. `domain` follows `tests/shared/domain.json`; an unusable value stops startup
+- **Two bases (5.2.0, `rdf/bases.py`; link rule 5.2.2)**: the commons `http://visualartsdna.org` (`model/`, `thesaurus/`, `operations/`, `takeout/`) and the collection's own base, the `domain` setting (`work/`, `images/`, `documents/`; own concepts under `<domain>/thesaurus/` from the concept design). **Only the own base is internal** (L-0124): on the reference site the own base is the commons, so nothing changes there; on a collection with its own domain every commons IRI links to visualartsdna.org. Ask `bases` at use, never copy at import: `is_internal()`/`to_path()` (parsed host and port — never `"visualartsdna.org" in uri`), `rehost()` and `work_ns()`. `resolve_work()` (own, else commons) is gone: a path names one IRI. Queries start with `rdf.prefixes.for_query()` (`work:` = own base); `FOR_QUERY` is the commons block. Detail routes resolve through `query_support.detail_iri()` only, and `describes()` decides 404. `domain` follows `tests/shared/domain.json`; an unusable value stops startup. `tests/test_links.py` pins the rule

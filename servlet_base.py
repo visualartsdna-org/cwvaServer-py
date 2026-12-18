@@ -1,6 +1,7 @@
 """Secondary route handlers — port of ServletBase.groovy."""
 
 import asyncio
+import html as html_mod
 import os
 import re
 import mimetypes
@@ -289,13 +290,17 @@ def _origin(url: str):
 
 
 def _md2html_allowed_origins(cfg: dict) -> set:
-    """Origins /md2html may fetch from — this deployment and its reference server.
+    """Origins /md2html may fetch from: this deployment, the commons and the
+    reference server.
 
     Compared on host *and* port. Host alone is not enough: on a development
     config where host is http://localhost:8080, matching by hostname would also
     permit http://localhost:8090 — the agent — and every other local service.
+    The commons is listed because a collection under its own domain links
+    visualartsdna.org's documents at their own address (ledger L-0124).
     """
-    origins = set()
+    from rdf.bases import COMMONS
+    origins = {_origin(COMMONS)}
     for key in ("host", "domain", "referenceModel"):
         val = cfg.get(key)
         if val:
@@ -303,6 +308,13 @@ def _md2html_allowed_origins(cfg: dict) -> set:
             if o:
                 origins.add(o)
     return origins
+
+
+def md2html_may_fetch(doc: str) -> bool:
+    """True when /md2html will render doc; anything else is linked directly."""
+    origin = _origin(doc)
+    return origin is not None and origin in _md2html_allowed_origins(
+        Server.get_instance().cfg)
 
 
 # ---------------------------------------------------------------------------
@@ -344,25 +356,44 @@ async def md2html(request: Request, doc: str = ""):
     # mistune passes raw HTML through, so a remote markdown file containing a
     # <script> tag would execute here.  Legitimate use only ever fetches
     # documents from this deployment.
-    origin = _origin(doc)
-    if origin is None or origin not in _md2html_allowed_origins(Server.get_instance().cfg):
+    if not md2html_may_fetch(doc):
         log_err(f"[md2html] refused off-site document fetch: {doc[:120]}")
         return PlainTextResponse("Document host not permitted", status_code=403)
 
+    # doc is the document's own IRI (ledger L-0129: the user is viewing the
+    # markdown of the link they chose). One of this collection's own documents
+    # is fetched from this server (host mapping: data speaks domain, servers
+    # speak host); a commons document is fetched from visualartsdna.org.
+    srv = Server.get_instance()
+    from rdf.bases import rehost
+    fetch_url = rehost(doc, srv.cfg.get("host", ""))
     try:
         async with httpx.AsyncClient() as client:
-            resp = await client.get(doc, timeout=10.0)
+            resp = await client.get(fetch_url, timeout=10.0)
         if resp.status_code != 200:
             return PlainTextResponse(f"Could not fetch document: HTTP {resp.status_code}",
                                      status_code=502)
-        import mistune
         from util.html_template import head, tail
-        srv = Server.get_instance()
-        body = mistune.html(resp.text)
-        page = head(srv.cfg.get("host", ""), server=srv) + body + tail()
+        # Raw HTML in the markdown is escaped, never rendered (Rick, 2026-12-18):
+        # a document is content, and its markup must not run on this origin. The
+        # plugins are mistune.html's own, so tables and footnotes still render.
+        body = _MARKDOWN(resp.text)
+        safe = html_mod.escape(doc, quote=True)
+        source = (f'<p style="font-size:0.8em;">Document: '
+                  f'<a href="{safe}">{safe}</a></p>\n')
+        page = head(srv.cfg.get("host", ""), server=srv) + source + body + tail()
         return Response(content=page, media_type="text/html; charset=utf-8")
     except Exception as e:
         return PlainTextResponse(f"Error fetching document: {e}", status_code=502)
+
+
+def _make_markdown():
+    import mistune
+    return mistune.create_markdown(
+        escape=True, plugins=["strikethrough", "footnotes", "table", "speedup"])
+
+
+_MARKDOWN = _make_markdown()
 
 
 # ---------------------------------------------------------------------------
@@ -414,12 +445,14 @@ HDRI_SUFFIXES = {".hdr"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".glb", ".ico",
                   ".usdz"} | HDRI_SUFFIXES
 
-# Video is served by /media, never by /images or /thumbnails:
-#   * the image handler does file_path.read_bytes() — a 50 MB MP4 per request is
-#     untenable on the free-tier VM the deployment guide targets
-#   * it sends no Accept-Ranges, so browsers cannot seek; some refuse to start
-#     playback at all
+# Video is always STREAMED with Range support (_serve_video), never read whole:
+#   * read_bytes() of a 50 MB MP4 per request is untenable on the free-tier VM
+#     the deployment guide targets
+#   * without Accept-Ranges browsers cannot seek; some refuse to start playback
 #   * .mp4 handed to Pillow by the thumbnail handler would simply fail
+# It is served at its own address: /images/clip.mp4 streams from /images (5.2.2;
+# the page used to rewrite it to /media/clip.mp4). /media remains for a "media"
+# folder and for IRIs under /media/.
 VIDEO_SUFFIXES = {".mp4", ".webm", ".m4v", ".mov", ".ogv"}
 
 # Read size for streamed video. Large enough to keep syscalls down, small
@@ -497,14 +530,11 @@ async def serve_media(filename: str, request: Request):
         log_err(f"[media] path escapes media folder, refused: {filename}")
         return Response(content="Forbidden", status_code=403)
 
-    # Direct path first, then filename-only search, then bucket (as /images)
+    # Exact path, then bucket. No search by file name (see _find_local_image).
     file_path = Path(media_dir).resolve() / filename
 
-    if not file_path.exists():
-        candidates = list(Path(media_dir).rglob(Path(filename).name))
-        if candidates:
-            file_path = candidates[0]
-        elif os.environ.get("GCP_BUCKET"):
+    if not file_path.is_file():
+        if os.environ.get("GCP_BUCKET"):
             from util.gcp import fetch_image
             log_out(f"[media] not cached, fetching from bucket: {filename}")
             prefix = "media" if srv.cfg.get("media") else "images"
@@ -520,7 +550,16 @@ async def serve_media(filename: str, request: Request):
 
     if file_path.suffix.lower() not in VIDEO_SUFFIXES:
         return Response(content="Forbidden", status_code=403)
+    return _serve_video(file_path, request)
 
+
+def _serve_video(file_path: Path, request: Request) -> Response:
+    """Stream a video file with Range support (206/416) and HEAD.
+
+    Used by /media and, from 5.2.2, by /images: a video's IRI in the data is
+    /images/clip.mp4, and it is now served at that address instead of being
+    rewritten to /media/clip.mp4 in the page.
+    """
     file_size = file_path.stat().st_size
     mime, _ = mimetypes.guess_type(str(file_path))
     mime = mime or "application/octet-stream"
@@ -573,15 +612,16 @@ def _escapes(base_dir: str, filename: str) -> bool:
 
 
 def _find_local_image(images_dir: str, filename: str) -> "Path | None":
-    """Locate filename in images_dir: direct path first, then a filename-only
-    search (FileUtil behaviour). None if it is not on disk."""
+    """The file at exactly this path under images_dir, or None.
+
+    Until 5.2.2 a miss fell back to a search by file name anywhere in the
+    folder (Groovy FileUtil behaviour), so /images/a/blue.jpg could answer with
+    images/b/blue.jpg: a different resource behind the requested IRI. An IRI is
+    opaque; the path is the address."""
     if not images_dir:
         return None
     file_path = Path(images_dir) / filename
-    if file_path.exists():
-        return file_path
-    candidates = list(Path(images_dir).rglob(Path(filename).name))
-    return candidates[0] if candidates else None
+    return file_path if file_path.is_file() else None
 
 
 @router.get("/images/{filename:path}")
@@ -608,6 +648,8 @@ async def serve_image(filename: str, request: Request):
             return Response(content="Not found", status_code=404)
 
     suffix = file_path.suffix.lower()
+    if suffix in VIDEO_SUFFIXES:
+        return _serve_video(file_path, request)
     if suffix not in IMAGE_SUFFIXES:
         return Response(content="Forbidden", status_code=403)
 

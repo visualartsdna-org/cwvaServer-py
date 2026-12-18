@@ -5,7 +5,7 @@ All queries prepend for_query() prefixes and target the rdfs store.
 
 from rdflib import Graph, URIRef
 
-from rdf.prefixes import NS_MAP, bind_standard_prefixes, for_query
+from rdf.prefixes import bind_standard_prefixes, for_query
 
 
 # ---------------------------------------------------------------------------
@@ -51,25 +51,46 @@ def sparql_construct(graph: Graph, sparql: str) -> Graph:
     return g
 
 
+# Path segments that have detail pages: /work/{x}, /model/{x}, /thesaurus/{x},
+# /operations/{x}, /takeout/{x}.  Each names <own base>/<segment>/<x>.
+DETAIL_SEGMENTS = ("work", "model", "thesaurus", "operations", "takeout")
+
+
 def detail_iri(ns: str, local: str) -> URIRef:
-    """The IRI a detail route names: /work/{local}, /model/{cls}, /thesaurus/{term}.
+    """The IRI a detail route names: <own base>/<ns>/<local>.
+
+    The exact inverse of rdf.bases.to_path(): a page address names one IRI
+    (ledger L-0120, L-0124).  There is no fallback to the commons on a
+    collection with its own domain: a commons term is linked at
+    visualartsdna.org itself, and a path here that names nothing is a 404
+    (see describes()).  On the reference site the own base IS the commons, so
+    /model/X is vad:X and /thesaurus/X is the:X, as before.
 
     The one resolver for the page, its ?format= export, the @id row and the
-    Tags section, so they cannot disagree. A work resolves to the collection's
-    own record, else a commons record of that name (rdf/bases.resolve_work);
-    model and thesaurus terms are always the commons'.
+    Tags section, so they cannot disagree.
     """
-    if ns not in NS_MAP:
+    if ns not in DETAIL_SEGMENTS:
         raise ValueError(f"Unknown namespace: {ns!r}")
     if not _valid_local_name(local):
         raise ValueError(f"Invalid identifier: {local!r}")
-    if ns == "work":
-        from rdf.bases import resolve_work
-        from server import Server
-        srv = Server.get_instance()
-        instances = srv.dbm.instances if srv is not None and srv.dbm is not None else None
-        return resolve_work(local, instances)
-    return URIRef(str(NS_MAP[ns]) + local)
+    from rdf.bases import own
+    return URIRef(f"{own()}/{ns}/{local}")
+
+
+def describes(dbm, iri: URIRef) -> bool:
+    """True when this site holds a statement about iri, so it has a page.
+
+    The inferred store alone cannot decide this: RDFS types every IRI that is
+    merely mentioned as rdfs:Resource (and range inference adds more types),
+    so a stray reference would pass for a record.  A resource counts when the
+    stated stores (data, schema) have it as a subject, or the inferred store
+    has a non-rdf:type statement about it, which covers what Policy.upd adds
+    (e.g. the skos:Collection records it creates).
+    """
+    from rdflib.namespace import RDF
+    if (iri, None, None) in dbm.data or (iri, None, None) in dbm.schema:
+        return True
+    return any(p != RDF.type for p in dbm.rdfs.predicates(iri, None))
 
 
 # ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 from datetime import datetime
 from util.logging import log_out as _log_out, log_err as _log_err
 
-VERSION = "5.2.1"
+VERSION = "5.2.2"
 
 # The reference collection's base. A collection's own base is the `domain`
 # setting, held by rdf/bases.py.
