@@ -177,6 +177,16 @@ def build_app(srv: Server) -> FastAPI:
     def thesaurus_detail(term: str, request: Request, format: str = ""):
         return _rdf2html_stub(srv, "thesaurus", term, request, format)
 
+    # ops: and tko: IRIs are linked from records like any other; until 5.2.2
+    # they rendered as /operations/... and /takeout/... links with no route.
+    @app.get("/operations/{term}")
+    def operations_detail(term: str, request: Request, format: str = ""):
+        return _rdf2html_stub(srv, "operations", term, request, format)
+
+    @app.get("/takeout/{term}")
+    def takeout_detail(term: str, request: Request, format: str = ""):
+        return _rdf2html_stub(srv, "takeout", term, request, format)
+
     @app.get("/thesaurus")
     def thesaurus_endpoint(request: Request, format: str = ""):
         if srv.dbm is None:
@@ -352,8 +362,14 @@ def _rdf2html_stub(srv: Server, ns: str, guid: str, request: Request, fmt: str) 
 
     # An identifier that cannot form a valid IRI is a bad request, not a server
     # fault — reject it as 404 rather than letting the SPARQL parser raise.
-    from rdf.query_support import QuerySupport, _valid_local_name
+    from rdf.query_support import QuerySupport, _valid_local_name, describes, detail_iri
     if not _valid_local_name(guid):
+        raise StarletteHTTPException(status_code=404, detail="Not found")
+
+    # The path names exactly one IRI (detail_iri); if this site holds nothing
+    # about it, the resource is not here: 404, for the page and for ?format=
+    # alike.  Until 5.2.2 this answered 200 with an empty page or document.
+    if not describes(srv.dbm, detail_iri(ns, guid)):
         raise StarletteHTTPException(status_code=404, detail="Not found")
 
     fmt = _resolve_format(request, fmt)

@@ -2,7 +2,6 @@
 
 import html as html_mod
 import os
-from urllib.parse import urlparse
 
 from rdf.prefixes import VAD, WORK, THE, SCHEMA, for_query
 from rdf.query_support import QuerySupport, sparql_select
@@ -181,12 +180,12 @@ def _load_viz_items(srv: Server, qs: QuerySupport) -> list:
         """)
         if rows:
             row = rows[0]
-            img     = Server.rehost(row.get("img", ""))
-            tag_img = Server.rehost(row.get("tagImg", "")) if row.get("tagImg") else ""
+            img     = row.get("img", "")
+            tag_img = row.get("tagImg", "")
             items.append({
                 "label":   row.get("label", guid),
-                "src":     urlparse(img).path if img else "",
-                "bg":      urlparse(tag_img).path if tag_img else "",
+                "src":     _href(img) if img else "",
+                "bg":      _href(tag_img) if tag_img else "",
                 "uri":     uri,
             })
     return items

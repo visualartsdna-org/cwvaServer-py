@@ -1,14 +1,17 @@
 """Concepts / vocabTree page — port of VocabTree.groovy."""
 
 import json
-from urllib.parse import urlparse
 
 from rdf.query_support import QuerySupport, sparql_select
 from util.html_template import head, tail
 
 
 def _href(uri: str) -> str:
-    return urlparse(uri).path
+    """Root-relative for this collection's own IRIs, the full IRI otherwise.
+
+    Until 5.2.2 this kept only the path of ANY IRI, external ones included."""
+    from rdf.bases import to_path
+    return to_path(uri)
 
 
 def _build_dict(qs: QuerySupport) -> list:

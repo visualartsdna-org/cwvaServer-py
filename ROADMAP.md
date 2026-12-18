@@ -17,8 +17,8 @@ Ideas and future directions. Not commitments — priorities will shift.
 
 ## v5.1 — RELEASED
 
-5.1.0 was the feature release, tagged `v5.1.0`; current is **5.2.1**. See
-"Maintenance releases" below for 5.1.1–5.1.9, and v5.2 for 5.2.0–5.2.1.
+5.1.0 was the feature release, tagged `v5.1.0`; current is **5.2.2**. See
+"Maintenance releases" below for 5.1.1–5.1.9, and v5.2 for 5.2.0–5.2.2.
 
 The feature cycle is documented in **[V5.1PLAN.md](V5.1PLAN.md)** — full design
 notes, decisions and verification for each item:
@@ -134,6 +134,16 @@ or any `dct:isReplacedBy` opens with a notice: the record is deprecated, its
 `skos:historyNote`s, and a link to each replacement (label, CURI fallback). Nothing is
 hidden and no listing changes. Written by the dashboard's Supersede Entity (1.0.11);
 agreed in ledger L-0108–L-0113.
+
+**5.2.2:** links name the resource they open (Rick's law, CLAUDE.md "Law: Linked Data
+and RDF govern"; ledger L-0120–L-0133). Only the collection's own base is shown
+root-relative; on a collection with its own domain every visualartsdna.org IRI links to
+visualartsdna.org. A page address names exactly one IRI: no own-else-commons fallback, and
+a record this site holds nothing about is a 404. `/operations/` and `/takeout/` terms have
+pages. Files are found by their exact path, never by file name; video streams from its own
+address under `/images`. `/md2html` takes the document's true IRI, shows it, and renders
+the markdown with raw HTML escaped. On the reference site nothing else changes. Remaining
+audit items await Rick's review (L-0131).
 
 Next in this line: concepts under a collection's own domain (design session first,
 with the dashboard's minting, annotation and tagging); the dashboard's action for
